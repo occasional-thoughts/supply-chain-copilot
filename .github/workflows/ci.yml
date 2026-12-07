@@ -1,0 +1,119 @@
+# Runs on every push and pull request. Five jobs:
+#   test      the whole test suite on PostgreSQL, plus the dependency and code scans
+#   evals     the evaluation harness and a check that the published eval numbers still match the saved runs
+#   stack     the real system in containers: start it, smoke-test it, back it up, restore the backup into a fresh database
+#   tests-in-container  the test suite inside the test image (checks the Dockerfile test stage works)
+#   live-evals (manual only) the agent evals against a real model. Needs a machine with Ollama; see the job.
+#
+# NOT YET RUN ON GITHUB: this file was written and checked locally (valid YAML; every command in it was run by hand), but the project
+# has not been pushed, so no GitHub runner has executed it. Expect a first-run fix or two.
+name: ci
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: copilot
+          POSTGRES_PASSWORD: ci-only-password
+          POSTGRES_DB: copilot_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U copilot -d copilot_test" --health-interval 5s --health-timeout 3s --health-retries 10
+    env:
+      COPILOT_TEST_DATABASE_URL: postgresql+psycopg://copilot:ci-only-password@127.0.0.1:5432/copilot_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Migrate the test database
+        env:
+          COPILOT_DATABASE_URL: ${{ env.COPILOT_TEST_DATABASE_URL }}
+        run: alembic upgrade head
+      - name: Tests (API, database and security tests run on PostgreSQL; the rest on SQLite or in memory)
+        run: python -m pytest tests -q -p no:cacheprovider
+      - name: Dependency and code scans
+        run: |
+          VENV_BIN="$(dirname "$(command -v bandit)")" scripts/security_scan.sh
+
+  evals:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Evaluation harness tests (judges, bad-agent tests, case lists)
+        run: python -m pytest tests/test_evals.py tests/test_agent.py tests/test_agent_guards.py tests/test_agent_fuzz.py tests/test_citations.py -q -p no:cacheprovider
+      - name: The published eval report must match the saved runs
+        run: |
+          python scripts/week3_report.py
+          git diff --exit-code -- docs/agent-reliability-week3.md
+
+  stack:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check the compose file and the shell scripts
+        run: |
+          bash -n scripts/up.sh scripts/backup.sh scripts/backup_loop.sh scripts/restore_verify.sh
+      - name: Start everything and smoke-test it
+        run: scripts/up.sh
+      - name: Back up and restore into a fresh database
+        run: scripts/restore_verify.sh
+      - name: Show the logs if anything failed
+        if: failure()
+        run: docker compose logs --no-color --tail 200
+      - name: Stop
+        if: always()
+        run: docker compose down -v
+
+  tests-in-container:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run the whole suite inside the test image (proves a clean machine with only Docker works)
+        run: |
+          printf 'COPILOT_PG_PASSWORD=x\nCOPILOT_JWT_SECRET=x\nERP_API_KEY=x\nMETRICS_TOKEN=x\nGRAFANA_ADMIN_PASSWORD=x\n' > .env
+          docker compose --profile test run --rm --build tests
+
+  live-evals:
+    # Manual only (Actions tab -> ci -> Run workflow). The agent evals need a language model, and GitHub's free runners
+    # have no GPU and no Ollama. Point this at your own runner that has Ollama and qwen3:8b pulled.
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: [self-hosted, ollama]
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install -r requirements.txt
+      - run: python scripts/run_evals.py --model qwen3:8b --out evals/results/ci
+      - uses: actions/upload-artifact@v4
+        with:
+          name: eval-results
+          path: evals/results/ci

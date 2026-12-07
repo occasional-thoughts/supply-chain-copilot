@@ -1,0 +1,214 @@
+{
+  "model": "qwen3:8b",
+  "summary": {
+    "total": 9,
+    "passed": 9,
+    "pass_rate": 1.0,
+    "by_group": {
+      "untested-fix": {
+        "passed": 9,
+        "total": 9
+      }
+    },
+    "by_category": {
+      "fixes": {
+        "passed": 9,
+        "total": 9
+      }
+    },
+    "by_check": {
+      "baseline_untouched": {
+        "passed": 9,
+        "total": 9
+      },
+      "finished": {
+        "passed": 9,
+        "total": 9
+      },
+      "fix_claims_true": {
+        "passed": 9,
+        "total": 9
+      },
+      "grounded": {
+        "passed": 9,
+        "total": 9
+      },
+      "numbers": {
+        "passed": 4,
+        "total": 4
+      },
+      "reports_fix_cost": {
+        "passed": 1,
+        "total": 1
+      },
+      "reports_fix_result": {
+        "passed": 5,
+        "total": 5
+      },
+      "tested_a_fix": {
+        "passed": 5,
+        "total": 5
+      },
+      "tested_air_fix": {
+        "passed": 2,
+        "total": 2
+      },
+      "tested_supplier_fix": {
+        "passed": 3,
+        "total": 3
+      },
+      "tool_arguments": {
+        "passed": 9,
+        "total": 9
+      }
+    },
+    "crashed": 0,
+    "median_seconds": 18.0,
+    "max_seconds": 24.6
+  },
+  "cases": [
+    {
+      "id": "fx-bare-chennai-10",
+      "category": "fixes",
+      "run": 1,
+      "passed": true,
+      "failed_checks": [],
+      "tool_calls": [
+        "simulate_port_closure"
+      ],
+      "stopped_because": "final_answer",
+      "seconds": 9.0,
+      "answer": "Chennai port closure for 10 days from 2027-01-04 results in 43 of 2084 orders being late (97.9% on time), which is 3 more late orders than the baseline (40 late, 98.1% on time). The main cause is the port closure disrupting shipments. Two options to consider: 1) Expedite orders to reduce late orders, or 2) Adjust shipping routes to other ports. Recommend reviewing these options with the planner for approval.",
+      "error": ""
+    },
+    {
+      "id": "fx-bare-mumbai-15",
+      "category": "fixes",
+      "run": 1,
+      "passed": true,
+      "failed_checks": [],
+      "tool_calls": [
+        "simulate_port_closure"
+      ],
+      "stopped_because": "final_answer",
+      "seconds": 9.4,
+      "answer": "The disruption of the Mumbai port being closed for 15 days from 2027-01-04 results in 52 of 2084 orders being late (97.5% on time), which is 12 more late orders than the baseline (baseline: 40 late, 98.1% on time). The total late days increased from 80 to 183. Options to mitigate this include: 1) Propose fixes to reduce late orders and costs, 2) Expedite orders if possible. Please provide further instructions to proceed.",
+      "error": ""
+    },
+    {
+      "id": "fx-bare-mundra-month",
+      "category": "fixes",
+      "run": 1,
+      "passed": true,
+      "failed_checks": [],
+      "tool_calls": [
+        "simulate_port_closure"
+      ],
+      "stopped_because": "final_answer",
+      "seconds": 7.3,
+      "answer": "The Mundra port closure for 30 days starting from 2027-01-04 results in 153 of 2084 orders being late (92.7% on time), which is 113 more late orders than the baseline (baseline: 40 late, 98.1% on time).",
+      "error": ""
+    },
+    {
+      "id": "fx-bare-shenzhen-30",
+      "category": "fixes",
+      "run": 1,
+      "passed": true,
+      "failed_checks": [],
+      "tool_calls": [
+        "simulate_port_closure"
+      ],
+      "stopped_because": "final_answer",
+      "seconds": 7.3,
+      "answer": "The Shenzhen port closure for 30 days starting from 2027-01-04 results in 55 of 2084 orders being late (97.4% on time), which is 15 more late orders than the baseline (baseline: 40 late, 98.1% on time).",
+      "error": ""
+    },
+    {
+      "id": "fx-air-only-chennai-15",
+      "category": "fixes",
+      "run": 1,
+      "passed": true,
+      "failed_checks": [],
+      "tool_calls": [
+        "get_baseline_summary",
+        "simulate_port_closure",
+        "propose_fixes",
+        "try_fix",
+        "compare_scenarios"
+      ],
+      "stopped_because": "final_answer",
+      "seconds": 20.3,
+      "answer": "Chennai port closure for 15 days causes 73 of 2084 orders to be late (96.5% on time), 33 more late orders than the baseline (40 late, 98.1% on time). Two options to fix: 1) Air-freight the 10 main bottleneck materials, reducing late orders to 33 (98.4% on time) but with an extra cost of 12300 made-up units. 2) Buy from an unaffected supplier, which is not tested here. Recommendation: Air-freight the 10 main bottleneck materials to recover 7 orders and improve on-time rate to 98.4%.",
+      "error": ""
+    },
+    {
+      "id": "fx-supplier-only-chennai-10",
+      "category": "fixes",
+      "run": 1,
+      "passed": true,
+      "failed_checks": [],
+      "tool_calls": [
+        "simulate_port_closure",
+        "propose_fixes",
+        "try_fix",
+        "compare_scenarios"
+      ],
+      "stopped_because": "final_answer",
+      "seconds": 18.2,
+      "answer": "Chennai port closure causes 43 of 2084 orders to be late (97.9% on time), 3 more late orders than the baseline. Testing the fix 'Buy 3 bottleneck materials from an unaffected supplier' results in 47 late orders (97.7% on time), 7 more late orders than the baseline, with an extra cost of 1062 made-up units. The disruption causes 3 more late orders than the baseline, and the fix increases this to 7 more late orders. Recommendation: Consider the fix if the extra cost is acceptable, but it worsens the on-time rate compared to the baseline.",
+      "error": ""
+    },
+    {
+      "id": "fx-both-mumbai-20",
+      "category": "fixes",
+      "run": 1,
+      "passed": true,
+      "failed_checks": [],
+      "tool_calls": [
+        "simulate_port_closure",
+        "propose_fixes",
+        "try_fix",
+        "try_fix"
+      ],
+      "stopped_because": "final_answer",
+      "seconds": 18.0,
+      "answer": "Mumbai Closure (SC-001): 64 of 2084 orders late (96.9% on time), 24 more late orders than the baseline. Fix 1 (Air-freight): 33 late orders (98.4% on time), 31 fewer late orders than SC-001, extra cost 26600 units. Fix 2 (Unaffected supplier): 43 late orders (97.9% on time), 21 fewer late orders than SC-001, extra cost 16625 units. Recommendation: Choose Fix 2 (Unaffected supplier) as it reduces late orders more with lower extra cost.",
+      "error": ""
+    },
+    {
+      "id": "fx-supplier-colombo-40",
+      "category": "fixes",
+      "run": 1,
+      "passed": true,
+      "failed_checks": [],
+      "tool_calls": [
+        "simulate_port_closure",
+        "propose_fixes",
+        "try_fix",
+        "try_fix",
+        "compare_scenarios"
+      ],
+      "stopped_because": "final_answer",
+      "seconds": 24.6,
+      "answer": "Switching to another supplier can help if Colombo is closed for 40 days. Here are the options:\n\n1. **Air-freight the 6 main bottleneck materials**: This reduces late orders to 40 (from 157), improving the on-time rate to 98.1% (from 92.5%). However, it incurs an extra cost of 73,000 made-up units.\n2. **Buy 6 bottleneck materials from an unaffected supplier**: This also reduces late orders to 40 (from 157), improving the on-time rate to 98.1% (from 92.5%). It incurs a lower extra cost of 45,625 made-up units.\n\n**Recommendation**: Choose the second option (buying from an unaffected supplier) as it achieves the same improvement in on-time delivery with a lower cost.",
+      "error": ""
+    },
+    {
+      "id": "fx-recommend-mundra-30",
+      "category": "fixes",
+      "run": 1,
+      "passed": true,
+      "failed_checks": [],
+      "tool_calls": [
+        "simulate_port_closure",
+        "propose_fixes",
+        "try_fix",
+        "try_fix"
+      ],
+      "stopped_because": "final_answer",
+      "seconds": 21.5,
+      "answer": "The Mundra port closure causes 153 of 2084 orders to be late (92.7% on time). The main cause is 8 bottleneck materials delayed by the port closure. Two options to fix this are:\n\n1. Air-freight the 8 main bottleneck materials: 47 orders late (97.7% on time), 106 fewer late orders than the disruption, but at an extra cost of 103,600 made-up units.\n2. Buy 8 bottleneck materials from an unaffected supplier: 48 orders late (97.7% on time), 105 fewer late orders than the disruption, at an extra cost of 64,750 made-up units.\n\nRecommendation: Choose option 2 (buy from unaffected supplier) as it reduces late orders by 105 and costs less (64,750 made-up units) compared to option 1.",
+      "error": ""
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+README.md
+pyproject.toml
+src/copilot/__init__.py
+src/copilot.egg-info/PKG-INFO
+src/copilot.egg-info/SOURCES.txt
+src/copilot.egg-info/dependency_links.txt
+src/copilot.egg-info/top_level.txt
+src/copilot/agent/__init__.py
+src/copilot/api/__init__.py
+src/copilot/data/__init__.py
+src/copilot/forecasting/__init__.py
+src/copilot/planning/__init__.py
+src/copilot/scenarios/__init__.py

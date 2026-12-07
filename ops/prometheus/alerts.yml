@@ -1,0 +1,53 @@
+# Alert RULES only. There is no Alertmanager, so nothing is sent anywhere: a firing rule shows on Prometheus's Alerts page
+# (http://127.0.0.1:9090/alerts) and in Grafana. Wiring these to e-mail or chat is not done (see LIMITATIONS.md).
+groups:
+  - name: copilot
+    rules:
+      - alert: ServiceDown
+        expr: up == 0
+        for: 1m
+        labels: { severity: page }
+        annotations:
+          summary: "{{ $labels.job }} cannot be scraped"
+          runbook: "docs/runbook.md, 'A service is down'"
+
+      - alert: DatabaseUnreachable
+        expr: copilot_database_up{job="copilot-api"} == 0
+        for: 30s
+        labels: { severity: page }
+        annotations:
+          summary: "The API cannot reach its database"
+          runbook: "docs/runbook.md, 'The database is down'"
+
+      - alert: HighServerErrorRate
+        expr: |
+          sum(rate(http_requests_total{job="copilot-api",status=~"5.."}[5m]))
+            / clamp_min(sum(rate(http_requests_total{job="copilot-api"}[5m])), 0.001) > 0.05
+        for: 5m
+        labels: { severity: page }
+        annotations:
+          summary: "More than 5% of API requests fail with a 5xx"
+          runbook: "docs/runbook.md, 'Many 500 errors'"
+
+      - alert: SlowRequests
+        expr: histogram_quantile(0.95, sum by (le) (rate(http_request_duration_seconds_bucket{job="copilot-api",route!="/agent/chat"}[5m]))) > 2
+        for: 10m
+        labels: { severity: ticket }
+        annotations:
+          summary: "95% of requests (not the assistant) take longer than 2 seconds"
+          runbook: "docs/runbook.md, 'The API is slow'"
+
+      - alert: LoginFailuresSpike
+        expr: sum(rate(copilot_logins_total{result=~"failed|blocked"}[5m])) > 0.5
+        for: 5m
+        labels: { severity: ticket }
+        annotations:
+          summary: "More than one failed login every two seconds, sustained"
+          runbook: "docs/runbook.md, 'Someone is guessing passwords'"
+
+      - alert: ErpLoadsFailing
+        expr: increase(copilot_erp_loads_total{result="failed"}[10m]) > 0
+        labels: { severity: ticket }
+        annotations:
+          summary: "The API could not load the baseline from the ERP"
+          runbook: "docs/runbook.md, 'The ERP is down'"

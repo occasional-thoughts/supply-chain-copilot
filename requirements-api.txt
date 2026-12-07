@@ -1,0 +1,11 @@
+# What the two services need at run time (the Copilot API and the mock ERP). The container image installs only this.
+# requirements.txt is the full development set (data science, forecasting, tests). Versions are the ones the tests ran with.
+fastapi==0.165.2
+uvicorn==0.55.0
+httpx==0.29.0
+sqlalchemy==2.1.10
+alembic==1.20.1
+psycopg[binary]==3.3.9
+PyJWT==2.15.1
+structlog==26.1.0
+prometheus-client==0.26.0

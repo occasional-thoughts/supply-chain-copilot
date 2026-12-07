@@ -1,0 +1,5 @@
+Metadata-Version: 2.4
+Name: copilot
+Version: 0.1.0
+Summary: Supply Chain Disruption Copilot
+Requires-Python: >=3.11

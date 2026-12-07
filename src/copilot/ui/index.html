@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Supply Chain Disruption Copilot</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>Supply Chain Disruption Copilot</h1>
+    <span id="health" class="pill">not connected</span>
+    <form id="login" autocomplete="on">
+      <label for="username">User</label>
+      <input id="username" type="text" autocomplete="username" maxlength="64" required>
+      <label for="password">Password</label>
+      <input id="password" type="password" autocomplete="current-password" maxlength="128" required>
+      <button type="submit">Log in</button>
+    </form>
+    <div id="session" hidden>
+      <span id="who" class="pill"></span>
+      <button id="logout" type="button" class="secondary">Log out</button>
+    </div>
+  </header>
+
+  <div id="banner" role="alert" hidden></div>
+
+  <main>
+    <aside aria-label="Scenarios">
+      <h2>Scenarios</h2>
+      <p class="hint">Click one to inspect it. The assistant only creates drafts; a person approves.</p>
+      <ul id="scenario-list"></ul>
+    </aside>
+
+    <section aria-label="Results">
+      <h2>Baseline vs scenarios</h2>
+      <div class="scroll">
+        <table id="kpi-table">
+          <thead>
+            <tr>
+              <th>Scenario</th><th>On time</th><th>Late orders</th><th>Change vs baseline</th>
+              <th>Late days</th><th>Newly late</th><th>Recovered</th><th>Extra cost*</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <p class="hint">*Made-up cost units, for comparing options only. Synthetic data.</p>
+
+      <div id="detail" hidden>
+        <h2 id="detail-title"></h2>
+        <p id="detail-meta" class="hint"></p>
+        <ul id="detail-changes"></ul>
+        <div id="approve-box">
+          <button id="approve" type="button">Approve this scenario…</button>
+          <span class="hint">Makes it the new baseline. Approvers only; your login name is recorded in the audit log.</span>
+        </div>
+        <h3>Most delayed customer orders</h3>
+        <div class="scroll">
+          <table id="orders-table">
+            <thead><tr><th>Order</th><th>Customer</th><th>Item</th><th>Due</th><th>Ready</th><th>Days late</th><th>Root cause</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <aside id="chat" aria-label="Assistant">
+      <h2>Ask the assistant</h2>
+      <p class="hint">Runs a local model. It can take up to a minute. It cannot approve or change the real plan.</p>
+      <div id="examples"></div>
+      <div id="transcript" aria-live="polite"></div>
+      <form id="ask">
+        <textarea id="question" rows="3" maxlength="500" placeholder="What if the Chennai port is closed for 20 days?" required></textarea>
+        <button id="send" type="submit">Ask</button>
+      </form>
+    </aside>
+  </main>
+  <script src="app.js"></script>
+</body>
+</html>

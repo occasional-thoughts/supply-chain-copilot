@@ -1,0 +1,157 @@
+# The whole system: database, mock ERP, Copilot API (with its web page), Prometheus, Grafana, and a scheduled backup.
+#
+#   scripts/up.sh            first run: makes .env with random secrets, builds, starts everything, creates demo users, smoke-tests it
+#   docker compose down      stop (data stays in the volumes);  docker compose down -v  also deletes the data
+#
+# Everything that has a port is bound to 127.0.0.1 only. Nothing here is reachable from another machine.
+# Secrets come from .env (never committed). The database has no published port: only the other containers can reach it.
+name: copilot-stack
+
+x-service: &service
+  build: { context: ., target: runtime }
+  image: copilot-service:local
+  restart: unless-stopped
+  security_opt: ["no-new-privileges:true"]
+  cap_drop: ["ALL"]
+  read_only: true
+  tmpfs: ["/tmp"]
+  logging: { driver: json-file, options: { max-size: "10m", max-file: "3" } }
+
+services:
+  db:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: copilot
+      POSTGRES_PASSWORD: ${COPILOT_PG_PASSWORD:?run scripts/up.sh once to create .env}
+      POSTGRES_DB: copilot
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U copilot -d copilot"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    logging: { driver: json-file, options: { max-size: "10m", max-file: "3" } }
+
+  migrate:
+    <<: *service
+    restart: "no"
+    command: ["alembic", "upgrade", "head"]
+    environment:
+      COPILOT_DATABASE_URL: postgresql+psycopg://copilot:${COPILOT_PG_PASSWORD}@db:5432/copilot
+    depends_on:
+      db: { condition: service_healthy }
+
+  erp:
+    <<: *service
+    command: ["python", "-m", "copilot.serve", "erp"]
+    environment:
+      ERP_API_KEY: ${ERP_API_KEY:?run scripts/up.sh once to create .env}
+      METRICS_TOKEN: ${METRICS_TOKEN}
+      PORT: "8100"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8100/health', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 15s
+
+  api:
+    <<: *service
+    command: ["python", "-m", "copilot.serve", "api"]
+    environment:
+      COPILOT_JWT_SECRET: ${COPILOT_JWT_SECRET:?run scripts/up.sh once to create .env}
+      COPILOT_DATABASE_URL: postgresql+psycopg://copilot:${COPILOT_PG_PASSWORD}@db:5432/copilot
+      ERP_BASE_URL: http://erp:8100
+      ERP_API_KEY: ${ERP_API_KEY}
+      METRICS_TOKEN: ${METRICS_TOKEN}
+      OLLAMA_URL: ${OLLAMA_URL:-http://host.docker.internal:11434}  # the assistant needs Ollama on the host; everything else works without it
+      COPILOT_RATE_IP_PER_MINUTE: ${COPILOT_RATE_IP_PER_MINUTE:-300}
+      COPILOT_RATE_LOGIN_PER_MINUTE: ${COPILOT_RATE_LOGIN_PER_MINUTE:-10}
+      COPILOT_RATE_CHAT_PER_MINUTE: ${COPILOT_RATE_CHAT_PER_MINUTE:-6}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+    ports:
+      - "127.0.0.1:8000:8000"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      erp: { condition: service_healthy }
+    healthcheck:
+      # 200 only when the database answers: /health is a 503 otherwise
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 20s
+
+  prometheus:
+    image: prom/prometheus:v3.16.0
+    restart: unless-stopped
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.retention.time=15d
+    volumes:
+      - ./ops/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./ops/prometheus/alerts.yml:/etc/prometheus/alerts.yml:ro
+      - ./.secrets/metrics_token:/run/secrets/metrics_token:ro
+      - promdata:/prometheus
+    ports:
+      - "127.0.0.1:9090:9090"
+    depends_on: [api]
+    logging: { driver: json-file, options: { max-size: "10m", max-file: "3" } }
+
+  grafana:
+    image: grafana/grafana:13.3.2
+    restart: unless-stopped
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?run scripts/up.sh once to create .env}
+      GF_AUTH_ANONYMOUS_ENABLED: "false"
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+    volumes:
+      - ./ops/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./ops/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafanadata:/var/lib/grafana
+    ports:
+      - "127.0.0.1:${GRAFANA_PORT:-3030}:3000"
+    depends_on: [prometheus]
+    logging: { driver: json-file, options: { max-size: "10m", max-file: "3" } }
+
+  backup:
+    image: postgres:16
+    restart: unless-stopped
+    entrypoint: ["/bin/bash", "/scripts/backup_loop.sh"]
+    environment:
+      PGHOST: db
+      PGUSER: copilot
+      PGDATABASE: copilot
+      PGPASSWORD: ${COPILOT_PG_PASSWORD}
+      BACKUP_DIR: /backups
+      BACKUP_EVERY_HOURS: ${BACKUP_EVERY_HOURS:-24}
+      BACKUP_KEEP: ${BACKUP_KEEP:-14}
+    volumes:
+      - ./scripts/backup_loop.sh:/scripts/backup_loop.sh:ro
+      - ./scripts/backup.sh:/scripts/backup.sh:ro
+      - backups:/backups
+    depends_on:
+      db: { condition: service_healthy }
+    logging: { driver: json-file, options: { max-size: "10m", max-file: "3" } }
+
+  # Only with:  docker compose --profile test run --rm tests
+  tests:
+    profiles: ["test"]
+    build: { context: ., target: test }
+    image: copilot-test:local
+    command: ["python", "-m", "pytest", "tests", "-q", "-p", "no:cacheprovider"]
+    # The tests use in-memory SQLite here. The same API and database tests run on PostgreSQL in CI and with
+    # scripts/test_on_postgres.sh.
+
+volumes:
+  pgdata:
+  promdata:
+  grafanadata:
+  backups:

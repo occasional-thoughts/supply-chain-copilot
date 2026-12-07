@@ -1,0 +1,32 @@
+# Phase 0: API foundations
+fastapi
+uvicorn[standard]
+requests
+httpx
+pytest
+
+# Version 2, week 1: real data and a real database
+pandas
+pyarrow
+duckdb
+pandera
+sqlalchemy
+alembic
+psycopg[binary]
+
+# Version 2, week 2: capacity planning (LP) and forecasting at scale
+pulp==2.9.0
+highspy
+statsforecast
+hypothesis
+
+# Version 2, week 4: security
+PyJWT
+bandit
+pip-audit
+
+# Version 2, week 5: running it like a service
+structlog
+prometheus-client
+locust
+pyyaml
