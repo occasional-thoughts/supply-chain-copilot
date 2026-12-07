@@ -175,6 +175,20 @@ Use: DuckDB, pandas, the planning engine.
 - [ ] Explain what is real and what is synthetic in `docs/olist-shock-demo.md`
 - [ ] Done when: you can say, in two sentences, what Olist added to the project and what it must not be used to claim
 
+### Version 3: costs, a shared money limit, a learning agent, stock advice
+Learn: cost models, inventory policies, fair baselines, reinforcement learning basics, testing a result against assumed numbers, giving an assistant a tool without letting it calculate.
+Use: the cost simulator, PPO (stable-baselines3), the assistant's tool layer. Read `notes/walkthrough-v3.md`.
+- [ ] Explain holding, ordering and lateness cost, and why batching was the biggest single saving
+- [ ] Explain what beta means and why a tight budget leaves more for a clever method to win
+- [ ] Explain why the tuned formulas, not the untuned ones, were the fair opponent
+- [ ] Explain the failed first agent: why it collapsed and what fixed it, and that the test set had been looked at
+- [ ] Explain why the agent "roughly ties", and what the two follow-up experiments do and do not show
+- [ ] Explain what the sensitivity run showed depends on an assumption (the price of a late unit)
+- [ ] Explain how the stock advice tool stops the model inventing a number or a limit, with the cut-by-30% example
+- [ ] Done when: you can say, in two sentences, what V3 added and what it must not be used to claim
+
+---
+
 ---
 
 ## Honesty rules
