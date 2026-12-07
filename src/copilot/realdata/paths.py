@@ -17,3 +17,11 @@ def m5_raw() -> Path:
 
 def m5_parquet() -> Path:
     return data_dir() / "m5-parquet"
+
+
+def olist_raw() -> Path:
+    return data_dir() / "olist-raw"
+
+
+def olist_parquet() -> Path:
+    return data_dir() / "olist-parquet"

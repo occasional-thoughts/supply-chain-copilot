@@ -12,7 +12,8 @@ Updated 6 Dec 2026 (Version 2, week 1). Read this before quoting any number from
 | Forecast evaluation in `docs/m5-forecast-eval.md` | Real demand | M5, 24,119 series |
 | Working-day calendar, holidays, plant capacity, hours per unit, alternate suppliers (V2 week 2) | Synthetic, invented, opt-in | `src/copilot/data/week2_features.py` |
 | Library forecast evaluation in `docs/m5-statsforecast-eval.md` (V2 week 2) | Real demand | M5, the same 24,119 series |
-| Olist order data | Not used yet | see "Olist" below |
+| Olist delivery times and promises (V2 week 6) | Real | Olist Brazilian E-Commerce Public Dataset; `docs/olist-delivery-analysis.md` |
+| Olist-sized lead-time slowdown on the supply chain (V2 week 6) | Size real, supply chain synthetic | `docs/olist-shock-demo.md` |
 
 The default run of the whole system is still the all-synthetic dataset. Real demand is opt-in:
 `generate_dataset(seed=42, real_demand=build_real_demand(...))`, shown in `scripts/run_real_demand_demo.py`. The mock ERP,
@@ -49,7 +50,14 @@ the agent evals and every number in `LIMITATIONS.md` before V2 week 1 are on syn
 
 ## Olist (Brazilian e-commerce orders)
 
-Not used yet. You chose to add it in week 1; it is a Kaggle download that needs your own login (9 CSV files, 126.19 MB, CC BY-NC-SA 4.0: attribution, non-commercial, share-alike). Once the zip is in the data folder it can be used for real order and delivery-date patterns. Because of share-alike, nothing derived from it would go into this repository either.
+- What: about 100,000 real orders placed on a Brazilian marketplace, September 2016 to October 2018, with the time of each step (purchase, approval, hand-over to the carrier, delivery to the customer), the delivery date the shop promised, and the states of the seller and the customer. Parcel e-commerce, not manufacturing.
+- Files used: orders, order items, customers, sellers (4 of the 9). Reviews (free text written by people), payments and geolocation are not read: they are not needed for delivery times.
+- Source: the Kaggle dataset "Brazilian E-Commerce Public Dataset by Olist", the zip already in your Downloads folder (`~/Downloads/archive.zip`, dated 16 Sep 2026; the nine files add up to 126,186,995 bytes; md5 of the zip f2f3704ec08d55ef94fc2887bdc96472), unpacked on 7 Dec 2026 to `olist-raw/` in the data folder. I did not download anything.
+- Licence: CC BY-NC-SA 4.0 (attribution, non-commercial, share-alike). Follow the same rule as M5: the data and anything row-level derived from it stay OUTSIDE the repository; the repository holds code and aggregate numbers only (`docs/olist-*.md`). Share-alike may also reach those aggregate reports if you publish them: if you push this repository publicly, decide deliberately what licence goes on the reports and keep the attribution line. Use is for learning and a non-commercial portfolio.
+- Cite as: Olist, Brazilian E-Commerce Public Dataset by Olist (Kaggle), https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce.
+- Cleaning: `scripts/olist_build.py` makes `deliveries.parquet` (one row per delivered order) and `docs/olist-data-quality-report.md` (what was excluded, with counts).
+- What it is used for: how real delivery times spread and slow down (`docs/olist-delivery-analysis.md`), how well simple delivery promises hold up on orders they had not seen, and the size of a real slowdown, which `scripts/run_olist_shock.py` applies to the SYNTHETIC supply chain (`docs/olist-shock-demo.md`).
+- What it must not be used to say: anything about manufacturing or ocean-freight lead times, anything after 2018, or any on-time rate for the whole shop (only delivered orders are in the table, so on-time shares come out too high).
 
 ## Synthetic data
 

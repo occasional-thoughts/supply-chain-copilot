@@ -149,3 +149,15 @@ loadtest/run.sh                     # step 1 to 100 simulated users, results in 
 Built: containers (non-root, read-only filesystem, no extra privileges) for API, mock ERP, database, Prometheus, Grafana and a daily backup job; JSON logs with a request id on every
 line; Prometheus metrics at a token-protected `/metrics`; a `/health` that checks the database; a provisioned Grafana dashboard; alert rules; backups with checksums and a verified restore;
 a load test; a GitHub Actions workflow; `docs/runbook.md`; `docs/load-test-week5.md`. What is not proven: LIMITATIONS.md, last section.
+
+## Real delivery times (Version 2, week 6)
+
+Needs the Olist files in the data folder (see DATA.md; unpacked from the Kaggle zip).
+
+```
+scripts/olist_run_all.sh                 # Parquet, cleaning and quality report, delivery analysis, slowdown demo
+.venv/bin/python -m pytest tests/test_olist.py -q
+COPILOT_REAL_DATA_TESTS=1 .venv/bin/python -m pytest tests/test_olist.py -q   # also checks the published numbers against the real files
+```
+
+Reports (aggregate numbers only): `docs/olist-data-quality-report.md`, `docs/olist-delivery-analysis.md` (slow periods, how well delivery-date promises hold up on unseen orders), `docs/olist-shock-demo.md` (a real-sized slowdown applied to the synthetic supply chain). What it does not show: LIMITATIONS.md, last section.

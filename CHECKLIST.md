@@ -165,6 +165,16 @@ Use: Docker and Compose, GitHub Actions, structlog, prometheus-client, Prometheu
 - [ ] `LIMITATIONS.md` stating honestly what is not production-proven
 - [ ] Done when: someone can clone the repo, run one command, and get everything up with tests passing
 
+### Week 6 (extension): a second real dataset, delivery times (Olist)
+Learn: cleaning timestamps, scoring a forecast on orders it has not seen, avoiding look-ahead, reporting a result that does not favour your method.
+Use: DuckDB, pandas, the planning engine.
+- [ ] Explain what was excluded from Olist and why (`docs/olist-data-quality-report.md`)
+- [ ] Explain what "delivered orders only" does to every on-time figure
+- [ ] Explain the no-look-ahead rule for the rolling promise and the test that checks it
+- [ ] Explain why the promise comparison has no winner, and why saying so is the result
+- [ ] Explain what is real and what is synthetic in `docs/olist-shock-demo.md`
+- [ ] Done when: you can say, in two sentences, what Olist added to the project and what it must not be used to claim
+
 ---
 
 ## Honesty rules

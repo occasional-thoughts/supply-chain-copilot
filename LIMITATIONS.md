@@ -341,3 +341,17 @@ What is not production-proven, and you should not assume it is:
 - Only the database-down, ERP-down, restore and backup-corruption procedures in the runbook were drilled. The rest are written from reading the code.
 - The images are pinned by version tag, not by digest, and the Grafana image is 1.89 GB.
 - Only one machine type was tested (macOS with Colima, Linux containers, 5.8 GiB for the VM). Nothing was run on a cloud host.
+
+## Real delivery times, Olist (Version 2, week 6; 7 Dec 2026; full tables in `docs/olist-delivery-analysis.md`)
+
+Built: the Olist files cleaned into one table of 96,281 delivered orders (3,160 excluded, each under a named rule; `docs/olist-data-quality-report.md`), a list of slow periods, a scored comparison of delivery-date promises, and a slowdown of real size applied to the synthetic supply chain. 19 tests on small fixtures (`tests/test_olist.py`), plus an opt-in test on the real files.
+
+What you should not assume:
+- Only orders that were delivered are in the data. Every on-time or coverage figure is higher than the shop's real one, for every method equally. Lost and cancelled orders (2,963) are invisible.
+- It is one marketplace in one country, 2016 to 2018, parcel delivery. Nothing here measures manufacturing inbound lead times, ocean freight or any year after 2018.
+- The promise comparison found no clear winner. The shop's own date and a simple route percentile land in about the same place on the coverage-versus-length trade-off. The rolling method follows slowdowns late and recovers late. I did not find a method better than what the shop already did, and I am not claiming one.
+- The slow periods use a fixed threshold (x1.3) chosen before listing them. It splits one slow stretch in Nov to Dec 2017 into two single weeks. The data gives timing and size, not causes; none is claimed. The slowest weeks at the end of the data may be understated because orders delivered after the extract are missing.
+- Settings of the promise test (quantiles, 28-day window, 30-order minimum, train and test dates) were fixed before scoring and not tuned. One train/test split only; no repeats, no uncertainty ranges.
+- The slowdown demo applies a real-sized factor (x1.41, its peak x1.5) to every raw material of the synthetic dataset as a permanent change. That overstates what a four-week episode would do and borrows only a relative size from parcel delivery. It shows how little slack the synthetic baseline has (a 10% stretch already takes late orders from 40 to 103). It is a sensitivity check, not a prediction.
+- The data is licensed CC BY-NC-SA 4.0. The repository holds only aggregate numbers; if you publish it, decide what licence the reports carry and keep the attribution.
+- The planner, the agent and the API still run on the synthetic dataset. Olist is not wired into them.
