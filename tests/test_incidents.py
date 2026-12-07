@@ -400,38 +400,36 @@ def test_a_language_model_summary_is_used_when_the_app_is_given_one(make_api, da
     assert api.get("/incidents/INC-001").json()["memo"]["summary_source"] == "language model"
 
 
-def test_other_requests_are_served_while_an_investigation_searches(make_api):
-    """The search is the slow part. It must not hold the lock that every other request needs."""
+def test_other_requests_are_served_while_an_investigation_searches(make_api, monkeypatch):
+    """The search is the slow part. It must not hold the lock that every other request needs.
+
+    Not a timing test: the search is held at a gate, so the test does not depend on how fast the machine is. If the search held the
+    lock, the reads below would wait for the gate (which opens only after they finish) and the test would fail on its own timeout."""
     import threading
     import time
 
-    api = make_api(incident_search={"max_evaluations": 24})
-    finished = threading.Event()
+    inside, release = threading.Event(), threading.Event()
+    real = incidents_module.build_frontier
 
-    def reporter():
-        TestClient(api.app, headers=auth("planner")).post("/incidents", json={"port": "Chennai", "days": 20})
-        finished.set()
+    def gated(*args, **kwargs):
+        inside.set()
+        release.wait(60)
+        return real(*args, **kwargs)
 
-    thread = threading.Thread(target=reporter)
+    monkeypatch.setattr(incidents_module, "build_frontier", gated)
+    api = make_api(incident_search={"max_evaluations": SMALL})
     reader = TestClient(api.app, headers=auth("viewer"))
     reader.get("/scenarios/baseline/kpis")  # load the baseline first, so only the incident work is in play
+    thread = threading.Thread(target=lambda: TestClient(api.app, headers=auth("planner")).post("/incidents", json={"port": "Chennai", "days": 20}))
     thread.start()
     try:
-        deadline = time.time() + 60
-        while not finished.is_set() and time.time() < deadline:
-            rows = reader.get("/incidents").json()["data"]
-            if rows and rows[0]["status"] == "investigating":
-                break
-            time.sleep(0.05)
-        assert rows and rows[0]["status"] == "investigating", "never saw the investigation in progress"
-        slowest = 0.0
-        for _ in range(3):
-            for path in ("/scenarios/baseline/kpis", "/incidents/INC-001"):
-                started = time.perf_counter()
-                assert reader.get(path).status_code == 200
-                slowest = max(slowest, time.perf_counter() - started)
-        # Each answer takes a fraction of a second (the search shares the CPU); a search holding the lock would block them for its full length.
-        assert slowest < 3.0 and not finished.is_set()
+        assert inside.wait(60), "the search never started"
+        started = time.perf_counter()
+        for path in ("/scenarios/baseline/kpis", "/incidents/INC-001", "/incidents"):
+            assert reader.get(path).status_code == 200
+        assert reader.get("/incidents/INC-001").json()["status"] == "investigating"  # answered while the search was still waiting at the gate
+        assert time.perf_counter() - started < 30
     finally:
+        release.set()
         thread.join(timeout=120)
     assert reader.get("/incidents/INC-001").json()["status"] in ("awaiting_approval", "no_response_found")
