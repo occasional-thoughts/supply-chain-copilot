@@ -34,5 +34,6 @@ Ten questions on one model is a smoke test. It does not give a pass rate. The fo
 
 - It is advice from a simulation of 10 sample products with assumed cost rates (25% a year holding, 25 per order, 2% of price per unit per day late). It is not the planner's own products and it is not connected to the 40-product port network.
 - The tuned formulas exist for money limits of 50%, 70% and 90%. A different limit uses the nearest of these; the tool states which one it used (`tuned_for_limit_percent`).
+- 'Cheaper' depends on the assumed price of making a customer wait. The sensitivity run (`docs/inventory-sensitivity.md`) shows how much: with a late unit at 0.5% of price a day the tuned policy served 10.2 percentage points fewer customers on the day than the simple rule (at budget 0.5), at the assumed 2% it was 4.9 fewer, at 8% only 1.9 fewer, and at looser budgets with 8% it served slightly more.
 - 'Cheaper' depends on the assumed price of making a customer wait. The tuned policy typically saves on ordering by batching and serves fewer customers on the day; a business that values on-time delivery more would not want it.
 - The saving shown is for this sample portfolio and 16 random delivery scenarios, so it will not match the average in `docs/inventory-budget.md` (over 40 portfolios).

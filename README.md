@@ -184,3 +184,5 @@ Ten items share a limit on money tied up in stock (on the shelf plus on order). 
 ## Stock advice in the assistant (Version 3)
 
 The assistant can answer "money for stock is capped at 70% and deliveries are 14 days late for 4 weeks, what should we order?" with the tuned ordering policy and an honest trade-off. Run it with `.venv/bin/python scripts/run_agent_demo.py --stock "..."`. See `docs/stock-advisor.md`; tests are `tests/test_stock_advisor.py`.
+
+Sensitivity to the assumed cost rates: `.venv/bin/python scripts/inventory_sensitivity.py` (about 13 minutes) writes `docs/inventory-sensitivity.md`.

@@ -181,3 +181,19 @@ def test_a_wider_search_grid_can_only_find_a_practice_cost_as_good_or_better():
     small, top_small = pr.tune_heuristic(items, pools, Costs(), 0.7, zs_grid=(0.3, 1.0), qs_grid=(0.4, 1.0), n_portfolios=3)
     wide, top_wide = pr.tune_heuristic(items, pools, Costs(), 0.7, zs_grid=(0.3, 0.6, 1.0), qs_grid=(0.4, 0.7, 1.0), n_portfolios=3)
     assert top_wide[0][0] <= top_small[0][0] + 1e-12
+
+
+def test_the_sensitivity_report_renders_from_scores_and_shows_a_cut_in_served_demand():
+    from copilot.inventory import protocol as pr
+    from copilot.inventory.report_sensitivity import FROZEN, RETUNED, SHARED, URGENT, render
+
+    def rows(cost, fill):
+        return [{"cost": cost * (1 + 0.01 * i), "fill_rate": fill, "avg_committed": 1.0, "reference": 2.0} for i in range(6)]
+
+    def block(cost, fill):
+        return {str(b): {"normal": rows(cost, fill), "disrupted": rows(cost, fill)} for b in pr.BETAS}
+
+    scores = {"base": {RETUNED: block(100, 0.80), SHARED: block(120, 0.84), URGENT: block(130, 0.82), FROZEN: block(100, 0.80), "ppo-seed1": block(101, 0.8), "ppo-seed2": block(102, 0.8)}}
+    tuned = {"base": {str(b): {"zs": 0.3, "qs": 0.4, "mode": "urgent", "aware": 0, "rel": 0.8} for b in pr.BETAS}}
+    text = render(scores, tuned, [("base", {})], ["ppo-seed1", "ppo-seed2"], ["READING"])
+    assert "+20.0%" in text and "-4.0" in text and "READING" in text  # the simple rule costs 20% more; the retuned formulas serve 4 points fewer

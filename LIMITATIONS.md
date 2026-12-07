@@ -394,3 +394,13 @@ Two experiments, both fixed before scoring: (1) the agent adjusts the tuned form
 - Checked live on 10 questions with qwen3:8b only: a smoke test, not an eval, and no pass rate. One model variation seen (an unrelated question answered once, refused once). The eval set was not extended.
 - The request check reads percentages and delay wording with regular expressions. A limit written in some other way (for example "two thirds") is not recognised, and the assistant will ask. "Cut" and "less" are the only cut words it knows.
 - Available only where the M5 and Olist data folder exists (`COPILOT_STOCK_ADVISOR=1`); the container stack does not have it.
+
+## Sensitivity to the cost rates (Version 3; 7 Dec 2026; `docs/inventory-sensitivity.md`)
+
+Each of the three cost rates was moved on its own to a lower and a higher value (7 settings), formulas retuned for each, everything scored on the same unseen test portfolios.
+- The finding that tuned formulas beat equal sharing of a tight money budget held in all 7 settings at budgets 0.5 and 0.7. At budget 0.9 the gap is between -0.8% and +7.9% and in 3 of 7 settings it includes zero.
+- The size of the gap depends strongly on the late-unit price (equal sharing 51.6% dearer at 0.5% of price a day, 11.7% dearer at 8%, at budget 0.5), and so does the 'serves fewer customers on the day' trade-off (10.2 points fewer at 0.5%, 1.9 fewer at 8%).
+- The learning agents (not retrained for the new rates) were never reliably better than the retuned formulas: 14 of 42 cells slightly cheaper, one with a range excluding zero. They were clearly worse when order cost is high (up to 11.6% dearer) or late units are cheap.
+- Formulas tuned at the base rates and used at other rates were mostly within 5% of retuned ones, worst +10.0%. Tuning noise is of similar size, so differences of about 4% are ties.
+- In 15 of 21 retuned settings the best buffer was the smallest value in the search grid, so the formulas' search was often cut short; this may explain some of the cells where the agent edges ahead. Not tested.
+- Rates were moved one at a time only; combinations were not run. Agents were not retrained per setting.
