@@ -30,3 +30,7 @@ structlog
 prometheus-client
 locust
 pyyaml
+
+# Version 3: the ordering-policy environment used by the stock advice tool and its tests. Training the learning agents also needs
+# stable-baselines3 and torch (large, installed by hand; see docs/inventory-budget.md). No test needs them.
+gymnasium
