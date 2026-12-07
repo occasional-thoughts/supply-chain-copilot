@@ -124,18 +124,32 @@ def test_the_ui_page_holds_no_data_and_no_key(make_api):
 
 
 def test_the_ui_code_never_writes_server_text_as_html():
-    code = (UI_DIR / "app.js").read_text()
-    for forbidden in ("innerHTML", "outerHTML", "insertAdjacentHTML", "document.write", "eval("):
-        assert forbidden not in code, forbidden
+    for script in ("app.js", "incidents.js"):
+        code = (UI_DIR / script).read_text()
+        for forbidden in ("innerHTML", "outerHTML", "insertAdjacentHTML", "document.write", "eval("):
+            assert forbidden not in code, (script, forbidden)
 
 
 def test_every_element_the_script_looks_up_exists_in_the_page():
     import re
 
-    html = (UI_DIR / "index.html").read_text()
-    ids_used = set(re.findall(r'\$\("([\w-]+)"\)', (UI_DIR / "app.js").read_text()))
-    ids_present = set(re.findall(r'id="([\w-]+)"', html))
-    assert ids_used <= ids_present, ids_used - ids_present
+    for page, script in (("index.html", "app.js"), ("incidents.html", "incidents.js")):
+        html = (UI_DIR / page).read_text()
+        ids_used = set(re.findall(r'\$\("([\w-]+)"\)', (UI_DIR / script).read_text()))
+        ids_present = set(re.findall(r'id="([\w-]+)"', html))
+        assert ids_used <= ids_present, (page, ids_used - ids_present)
+
+
+def test_the_incidents_page_is_served_holds_no_data_and_loads_only_our_own_files(make_api):
+    anonymous = TestClient(make_api().app)
+    page = anonymous.get("/ui/incidents.html")
+    assert page.status_code == 200 and "Decision memo" in page.text and "INC-001" not in page.text
+    assert anonymous.get("/ui/incidents.js").status_code == 200
+    assert "script-src 'self'" in page.headers["content-security-policy"]
+    import re
+
+    assert not re.search(r"<script(?![^>]*\bsrc=)", page.text) and not re.search(r"\son\w+=|style=", page.text)  # no inline script, handler or style
+    assert 'href="/ui/incidents.html"' in anonymous.get("/ui/").text  # the two pages link to each other
 
 
 def test_the_hidden_attribute_is_not_overridden_by_display_rules():

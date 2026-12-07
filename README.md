@@ -194,4 +194,5 @@ A disruption notice (`POST /incidents`, planner role) now starts work on its own
 - Code: `src/copilot/response/` (`solver.py` the search, `incidents.py` the flow), routes under `/incidents` in `src/copilot/api/app.py`, table `incidents` (migration 0003). Demo: `scripts/send_incident.py Chennai 20` against a running `scripts/dev_up.sh`.
 - Measured: `docs/incident-response-eval.md` (`scripts/response_eval.py`): every port closed 10, 20 and 30 days against the engine's two ready-made fixes, and the greedy search against trying every combination on small cases.
 - The language model is optional and only writes the short summary at the top of the memo; the summary is kept only if every number in it is in the memo's facts, otherwise a template is used.
+- Web page: `/ui/incidents.html` (report, watch, read the memo, approve or reject). Checked in a browser on a scratch database: planner reports, memo appears, planner sees no decision buttons, approver approves, baseline goes to version 2.
 - Walkthrough with 15 self-test questions: `notes/walkthrough-incidents.md`.

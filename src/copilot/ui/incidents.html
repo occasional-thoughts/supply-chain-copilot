@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Incidents - Supply Chain Disruption Copilot</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>Supply Chain Disruption Copilot</h1>
+    <nav aria-label="Pages"><a href="/ui/">Scenarios and assistant</a> <a href="/ui/incidents.html" aria-current="page">Incidents</a></nav>
+    <span id="health" class="pill">not connected</span>
+    <form id="login" autocomplete="on">
+      <label for="username">User</label>
+      <input id="username" type="text" autocomplete="username" maxlength="64" required>
+      <label for="password">Password</label>
+      <input id="password" type="password" autocomplete="current-password" maxlength="128" required>
+      <button type="submit">Log in</button>
+    </form>
+    <div id="session" hidden>
+      <span id="who" class="pill"></span>
+      <button id="logout" type="button" class="secondary">Log out</button>
+    </div>
+  </header>
+
+  <div id="banner" role="alert" hidden></div>
+
+  <main class="two">
+    <aside aria-label="Incidents">
+      <h2>Report a disruption</h2>
+      <form id="report">
+        <label for="port">Port closed</label>
+        <input id="port" type="text" maxlength="60" placeholder="Chennai" required>
+        <label for="days">For how many days</label>
+        <input id="days" type="number" min="1" max="120" value="20" required>
+        <label for="start">Starts in (days)</label>
+        <input id="start" type="number" min="0" max="365" value="0" required>
+        <button id="report-send" type="submit">Investigate</button>
+        <p id="report-hint" class="hint">Planners and approvers can report. The system investigates on its own (seconds to under a minute) and changes nothing until an approver decides.</p>
+      </form>
+      <h2>Incidents</h2>
+      <ul id="incident-list"></ul>
+      <p id="incident-empty" class="hint" hidden>No incidents yet.</p>
+    </aside>
+
+    <section aria-label="Decision memo">
+      <p id="nothing-selected" class="hint">Select an incident to read its decision memo.</p>
+      <div id="memo" hidden>
+        <h2 id="memo-title"></h2>
+        <p id="memo-status" class="hint"></p>
+        <p id="memo-headline" class="headline"></p>
+        <p id="memo-error" class="warn" hidden></p>
+
+        <div id="decision-box" hidden>
+          <label for="decision-note">Note (optional, kept with the decision)</label>
+          <input id="decision-note" type="text" maxlength="300">
+          <div class="buttons">
+            <button id="approve" type="button">Approve the recommended response…</button>
+            <button id="reject" type="button" class="secondary">Reject</button>
+          </div>
+          <p class="hint" id="approval-effect"></p>
+        </div>
+        <div id="again-box" hidden>
+          <button id="again" type="button" class="secondary">Investigate again</button>
+          <span class="hint">Use this after the baseline changed or to get a fresh search.</span>
+        </div>
+
+        <h3>Impact</h3>
+        <div class="scroll"><table id="impact-table"><thead><tr><th></th><th class="num">Late orders</th><th class="num">On time</th></tr></thead><tbody></tbody></table></div>
+
+        <div id="recommendation" hidden>
+          <h3>Recommended response</h3>
+          <p id="rec-summary"></p>
+          <ul id="rec-fixes"></ul>
+          <h3>What else was possible</h3>
+          <div class="scroll"><table id="options-table"><thead><tr><th class="num">Changes</th><th class="num">Late orders</th><th class="num">On time</th><th class="num">Extra cost*</th><th></th></tr></thead><tbody></tbody></table></div>
+          <h3>The engine's standard fixes, for comparison</h3>
+          <div class="scroll"><table id="standard-table"><thead><tr><th>Fix</th><th class="num">Late orders</th><th class="num">On time</th><th class="num">Extra cost*</th></tr></thead><tbody></tbody></table></div>
+          <p class="hint">*Made-up cost units, for comparing options only. Synthetic data.</p>
+        </div>
+
+        <h3>Main causes</h3>
+        <ul id="causes"></ul>
+        <h3>Assumptions</h3>
+        <ul id="assumptions"></ul>
+        <p class="buttons"><button id="copy" type="button" class="secondary">Copy the memo as text</button> <span id="copy-note" class="hint"></span></p>
+      </div>
+    </section>
+  </main>
+  <script src="incidents.js"></script>
+</body>
+</html>

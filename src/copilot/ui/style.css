@@ -59,3 +59,30 @@ code { background:#eef1f5; padding:0 4px; border-radius:4px; font-size:12px; }
 #kpi-table td:first-child { white-space: normal; max-width: 280px; overflow-wrap: anywhere; }
 #scenario-list .sub, #scenario-list .id { overflow-wrap: anywhere; }
 #detail-title { overflow-wrap: anywhere; }
+
+/* incidents page */
+nav { display:flex; gap:12px; }
+nav a { color:var(--accent); text-decoration:none; padding:2px 6px; border-radius:6px; }
+nav a[aria-current="page"] { background:#e8eeff; font-weight:600; }
+main.two { grid-template-columns: 320px minmax(0,1fr); }
+#report { display:flex; flex-direction:column; gap:6px; margin-bottom:16px; }
+#report label, #decision-box label { color:var(--muted); font-size:12px; }
+#incident-list { list-style:none; margin:0; padding:0; }
+#incident-list li { padding:7px 8px; border-radius:6px; cursor:pointer; border:1px solid transparent; }
+#incident-list li:hover { background:#f2f5ff; }
+#incident-list li.selected { background:#e8eeff; border-color:#c9d6ff; }
+#incident-list .id { font-weight:600; }
+#incident-list .sub { color:var(--muted); font-size:12px; overflow-wrap:anywhere; }
+.tag.awaiting_approval { background:#fff4e5; color:var(--warn); }
+.tag.approved { background:#e7f6ee; color:var(--good); }
+.tag.rejected, .tag.failed { background:#fdecea; color:var(--bad); }
+.tag.investigating, .tag.received { background:#e8eeff; color:var(--accent); }
+.headline { font-size:15px; overflow-wrap:anywhere; }
+#decision-box { margin:10px 0; padding:10px; border:1px solid var(--line); border-radius:8px; display:flex; flex-direction:column; gap:6px; }
+#decision-box input { width:100%; }
+.buttons { display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
+#impact-table tbody tr, #options-table tbody tr, #standard-table tbody tr { cursor:default; }
+#options-table tr.picked { background:#e8eeff; font-weight:600; }
+#rec-fixes, #causes, #assumptions { margin:4px 0 8px; padding-left:18px; }
+#rec-summary, #rec-fixes li, #causes li, #assumptions li { overflow-wrap:anywhere; }
+@media (max-width: 900px) { main.two { grid-template-columns: minmax(0, 1fr); } }

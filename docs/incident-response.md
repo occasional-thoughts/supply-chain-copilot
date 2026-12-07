@@ -17,6 +17,7 @@ Before, a planner had to hear about a disruption, open the app, ask the right qu
    - writes the decision memo: the situation, the impact, the main causes, the recommended fixes with late orders, on-time rate and extra cost, a short table of cheaper and dearer alternatives, how it compares with the engine's two ready-made fixes, what approving will do, and the assumptions.
 3. The incident waits as `awaiting_approval`. Only a user with the approver role can `POST /incidents/{id}/approve` (the response becomes the new baseline, signed with the logged-in user's name, and webhooks fire as for any commit) or `/reject`. A planner can ask for the investigation again (`/reinvestigate`).
 4. `GET /incidents/{id}/memo` returns the memo as markdown for an email or a ticket.
+5. The same flow is a web page, `/ui/incidents.html` (linked from the main page): report a disruption, watch it investigate (the page refreshes every 3 seconds while one is running), read the memo as tables, and, for an approver, approve or reject with a confirmation and an optional note. Planners see the memo but no decision buttons. All server text is put on the page as plain text, and the page loads no inline script or style (the content policy forbids them).
 
 Statuses: `received`, `investigating`, `awaiting_approval`, `no_action_needed`, `no_response_found`, `approved`, `rejected`, `failed`.
 
