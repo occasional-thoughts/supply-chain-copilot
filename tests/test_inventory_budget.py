@@ -144,3 +144,40 @@ def test_the_agent_can_never_push_the_money_tied_up_past_the_budget():
 
 def test_action_to_factor_mapping_has_the_documented_anchor_points():
     assert factor_from_action(0.0) == 1.0 and factor_from_action(-1.0) == pytest.approx(1 / 3) and factor_from_action(1.0) == 3.0
+
+
+@pytest.mark.parametrize("mode", ["urgent", "proportional"])
+def test_answering_zero_with_a_tuned_base_is_exactly_that_tuned_formula(mode):
+    tuned = Heuristic(0.4, 0.6, mode, 0)
+    port, r, budget = episode_inputs(2)
+    pools = RatioPools(np.array([1.0]), np.array([2.0]), ("a", "b"), {})
+    env = BudgetEnv([], pools, Costs(), bases={0.5: tuned, 0.9: Heuristic(1.0, 1.0, "urgent", 0)})
+    env.reset(options=dict(portfolio=port, start=START, ratios=r, budget=budget, beta=0.5))
+    done = False
+    while not done:
+        _, _, done, _, _ = env.step(np.array([0.0], dtype=np.float32))
+    twin = PortfolioSim(port, START, DAYS, r, budget, Costs())
+    assert env.total_cost == pytest.approx(float(play(twin, tuned)["cost"][0]))
+    assert env.sim.result()["violations"][0] == 0
+
+
+def test_the_nearest_budget_share_picks_the_tuned_base():
+    a, b = Heuristic(0.3, 0.4, "urgent", 0), Heuristic(0.6, 0.7, "proportional", 0)
+    port, r, budget = episode_inputs(3)
+    pools = RatioPools(np.array([1.0]), np.array([2.0]), ("a", "b"), {})
+    env = BudgetEnv([], pools, Costs(), bases={0.5: a, 0.9: b})
+    env.reset(options=dict(portfolio=port, start=START, ratios=r, budget=budget, beta=0.55))
+    assert env.base == a
+    env.reset(options=dict(portfolio=port, start=START, ratios=r, budget=budget, beta=0.85))
+    assert env.base == b
+
+
+def test_a_wider_search_grid_can_only_find_a_practice_cost_as_good_or_better():
+    from copilot.inventory import protocol as pr
+    big = Portfolio([f"I{i}" for i in range(12)], np.linspace(1, 9, 12), np.tile([7, 14, 21], 4),
+                    np.random.default_rng(9).poisson(np.linspace(2, 9, 12)[:, None], (12, 430)).astype(float))
+    items = [_Item(i, big) for i in range(12)]
+    pools = RatioPools(np.array([0.8, 1.0, 1.4]), np.array([1.5, 2.0, 3.0]), ("a", "b"), {})
+    small, top_small = pr.tune_heuristic(items, pools, Costs(), 0.7, zs_grid=(0.3, 1.0), qs_grid=(0.4, 1.0), n_portfolios=3)
+    wide, top_wide = pr.tune_heuristic(items, pools, Costs(), 0.7, zs_grid=(0.3, 0.6, 1.0), qs_grid=(0.4, 0.7, 1.0), n_portfolios=3)
+    assert top_wide[0][0] <= top_small[0][0] + 1e-12

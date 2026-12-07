@@ -17,7 +17,7 @@ import numpy as np
 from gymnasium import spaces
 
 from copilot.inventory.leadtimes import RatioPools
-from copilot.inventory.portfolio import Heuristic, Portfolio, PortfolioSim, cover_days, play, wanted_orders
+from copilot.inventory.portfolio import Heuristic, Portfolio, PortfolioSim, cover_days, fit_budget, play, wanted_orders
 from copilot.inventory.sim import Costs
 
 N_FEATURES = 17
@@ -44,8 +44,13 @@ def reference_commitment(port: Portfolio, start: int, days: int, ratios: np.ndar
 class BudgetEnv(gym.Env):
     metadata = {"render_modes": []}
 
-    def __init__(self, items: list, pools: RatioPools, costs: Costs = Costs(), n_items: int = 10, train_first: int = 28, train_days: int = 365, seed: int = 0):
+    def __init__(self, items: list, pools: RatioPools, costs: Costs = Costs(), n_items: int = 10, train_first: int = 28, train_days: int = 365, seed: int = 0,
+                 bases: dict[float, Heuristic] | None = None, train_betas: tuple[float, ...] | None = None):
+        """bases: budget share -> tuned formula. When given, 'answer 1.0 every time' is the tuned formula for the nearest budget share
+        (the agent adjusts THAT) instead of the untuned FORMULA. train_betas: practise only at these budget shares (+-0.05)."""
         super().__init__()
+        self.bases, self.train_betas = bases, train_betas
+        self.base = FORMULA
         self.items, self.pools, self.costs, self.n_items = items, pools, costs, n_items
         self.train_first, self.train_days = train_first, train_days
         self.rng = np.random.default_rng(seed)
@@ -70,7 +75,15 @@ class BudgetEnv(gym.Env):
                 a = int(self.rng.integers(0, EPISODE_DAYS - DISRUPTION_DAYS))
                 ratios[:, :, a:a + DISRUPTION_DAYS] = self.pools.sample(self.rng, "slow", (1, port.n, DISRUPTION_DAYS))
             ref = reference_commitment(port, start, EPISODE_DAYS, np.repeat(ratios, 8, axis=0), self.costs)
-            budget = float(self.rng.uniform(*BETA_RANGE)) * ref
+            if self.train_betas:
+                beta = float(self.rng.choice(self.train_betas)) + float(self.rng.uniform(-0.05, 0.05))
+            else:
+                beta = float(self.rng.uniform(*BETA_RANGE))
+            budget = beta * ref
+            options = {**options, "beta": beta}
+        if self.bases:  # the tuned formula of the nearest budget share is what 'answer 1.0' means this episode
+            beta = options.get("beta", 0.7)
+            self.base = self.bases[min(self.bases, key=lambda b: abs(b - beta))]
         self.port, self.budget_value = port, float(budget)
         self.sim = PortfolioSim(port, start, ratios.shape[-1], ratios, budget, self.costs)
         self.weekly_value = float((port.demand[:, start - 28:start].mean(axis=1) * 7 * port.price).sum())
@@ -87,7 +100,10 @@ class BudgetEnv(gym.Env):
             if sim.finished:
                 self.queue, self.want, self.ptr = [], np.zeros(self.port.n), 0
                 return
-            want = wanted_orders(sim, FORMULA)[0]
+            if self.bases:
+                want = fit_budget(sim, wanted_orders(sim, self.base), self.base.mode)[0]  # what the tuned formula would order, after its budget rule
+            else:
+                want = wanted_orders(sim, FORMULA)[0]
             order = np.argsort(cover_days(sim)[0], kind="stable")
             self.queue = [int(i) for i in order if want[i] > 0]
             self.want = want

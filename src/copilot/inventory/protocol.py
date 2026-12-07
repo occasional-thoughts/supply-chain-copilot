@@ -65,11 +65,18 @@ def score_heuristic(h: Heuristic, case: TestCase, scene: str, beta: float, costs
     return {k: float(v.mean()) for k, v in play(sim, h).items()}
 
 
-def tune_heuristic(train_items: list, pools: RatioPools, costs: Costs, beta: float, seed: int = 0) -> tuple[Heuristic, list]:
-    """Search the formula settings on practice portfolios; the winner is the one with the lowest cost relative to the untuned formulas."""
+WIDE_ZS_GRID = (0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.8, 1.0, 1.2, 1.4, 1.7, 2.0)
+WIDE_QS_GRID = (0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.85, 1.0, 1.25, 1.5, 2.0, 2.5)
+WIDE_PORTFOLIOS = 120
+
+
+def tune_heuristic(train_items: list, pools: RatioPools, costs: Costs, beta: float, seed: int = 0,
+                   zs_grid: tuple = ZS_GRID, qs_grid: tuple = QS_GRID, n_portfolios: int = TUNE_PORTFOLIOS) -> tuple[Heuristic, list]:
+    """Search the formula settings on practice portfolios; the winner is the one with the lowest cost relative to the untuned formulas.
+    The defaults are the 64-setting search used for the main comparison; the follow-up passes finer grids and more practice portfolios."""
     rng = np.random.default_rng(seed + int(beta * 100))
     cases = []
-    for _ in range(TUNE_PORTFOLIOS):
+    for _ in range(n_portfolios):
         port = make_portfolio(train_items, rng)
         start = int(rng.integers(28, 28 + 365 - EPISODE_DAYS + 1))
         ratios = pools.sample(rng, "normal", (TUNE_DRAWS, port.n, EPISODE_DAYS))
@@ -85,8 +92,8 @@ def tune_heuristic(train_items: list, pools: RatioPools, costs: Costs, beta: flo
 
     base = [cost(FORMULA, c) for c in cases]
     table = []
-    for zs in ZS_GRID:
-        for qs in QS_GRID:
+    for zs in zs_grid:
+        for qs in qs_grid:
             for mode in ("proportional", "urgent"):
                 for aware in (0, 1):
                     h = Heuristic(zs, qs, mode, aware)
@@ -96,12 +103,12 @@ def tune_heuristic(train_items: list, pools: RatioPools, costs: Costs, beta: flo
     return table[0][1], [(round(r, 4), h) for r, h in table[:5]]
 
 
-def score_agent(model, case: TestCase, scene: str, beta: float, costs: Costs, pools: RatioPools) -> dict[str, float]:
+def score_agent(model, case: TestCase, scene: str, beta: float, costs: Costs, pools: RatioPools, bases: dict | None = None) -> dict[str, float]:
     """Play one portfolio with a trained agent: one environment per lead-time draw, stepped together so the agent decides in batches."""
-    envs = [BudgetEnv([], pools, costs) for _ in range(DRAWS)]
+    envs = [BudgetEnv([], pools, costs, bases=bases) for _ in range(DRAWS)]
     obs = []
     for r, env in enumerate(envs):
-        o, _ = env.reset(options=dict(portfolio=case.port, start=TEST_START, ratios=case.ratios[scene][r:r + 1], budget=beta * case.reference))
+        o, _ = env.reset(options=dict(portfolio=case.port, start=TEST_START, ratios=case.ratios[scene][r:r + 1], budget=beta * case.reference, beta=beta))
         obs.append(o)
     done = [False] * DRAWS
     while not all(done):

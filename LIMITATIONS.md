@@ -377,3 +377,11 @@ What you should not assume:
 - At budget 0.9 the agent leaves about a quarter of the money unused and orders more often. The reason was not investigated.
 - Only three budget levels, 10-item portfolios, one set of assumed cost rates. No sensitivity run over the rates, no other portfolio sizes, no other RL algorithm or hyperparameter search (deliberately: nothing was tuned on test data).
 - The 'tuned formulas' opponent was tuned by trying 64 combinations on practice portfolios per budget level; a better-tuned opponent would widen the gap, a worse one would narrow it.
+
+### Follow-up: why the agent does not win (7 Dec 2026; `docs/inventory-budget-followup.md`)
+
+Two experiments, both fixed before scoring: (1) the agent adjusts the tuned formula instead of the untuned one (3 runs); (2) a 576-setting formula search on 120 practice portfolios instead of 64 settings on 30.
+- The wider search gained at most about 2% on the test portfolios (clear only at budget 0.5) and was 3.4% worse at budget 0.9. Treat differences of 1 to 3% between formula variants as ties.
+- The agent built on the tuned formula was level at budget 0.5 and 3 to 8% worse at 0.7 and 0.9; the earlier four-week-slowdown 'hint' at budget 0.7 was not reproduced. Its three runs disagreed more than before (up to 5 points).
+- Consistent with 'little is left to gain over a well-tuned formula here', but not proof: the agent can only scale each order, one algorithm and one setting were tried, and a failing learner looks the same as an empty problem in these tables.
+- Buffer 0.1 (the smallest value tried) won at budgets 0.5 and 0.7; smaller was not tried.
