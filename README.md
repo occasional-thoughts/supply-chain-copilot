@@ -186,3 +186,12 @@ Ten items share a limit on money tied up in stock (on the shelf plus on order). 
 The assistant can answer "money for stock is capped at 70% and deliveries are 14 days late for 4 weeks, what should we order?" with the tuned ordering policy and an honest trade-off. Run it with `.venv/bin/python scripts/run_agent_demo.py --stock "..."`. See `docs/stock-advisor.md`; tests are `tests/test_stock_advisor.py`.
 
 Sensitivity to the assumed cost rates: `.venv/bin/python scripts/inventory_sensitivity.py` (about 13 minutes) writes `docs/inventory-sensitivity.md`.
+
+## Incident response (Version 3 follow-on; 7 Dec 2026; `docs/incident-response.md`)
+
+A disruption notice (`POST /incidents`, planner role) now starts work on its own: the system builds the closure scenario, measures the damage, searches for the cheapest combination of fixes that keeps the on-time rate at a target, saves the best as a second scenario and writes a decision memo. The incident then waits as `awaiting_approval`; only an approver can approve it (the response becomes the baseline, signed with the logged-in user's name, webhooks fire) or reject it. A memo written for an older baseline cannot be approved (409). The assistant gets the same search as a tool, `find_best_response`.
+
+- Code: `src/copilot/response/` (`solver.py` the search, `incidents.py` the flow), routes under `/incidents` in `src/copilot/api/app.py`, table `incidents` (migration 0003). Demo: `scripts/send_incident.py Chennai 20` against a running `scripts/dev_up.sh`.
+- Measured: `docs/incident-response-eval.md` (`scripts/response_eval.py`): every port closed 10, 20 and 30 days against the engine's two ready-made fixes, and the greedy search against trying every combination on small cases.
+- The language model is optional and only writes the short summary at the top of the memo; the summary is kept only if every number in it is in the memo's facts, otherwise a template is used.
+- Walkthrough with 15 self-test questions: `notes/walkthrough-incidents.md`.

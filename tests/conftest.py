@@ -118,7 +118,7 @@ def make_api(erp, webhook_calls):
 
     `client.app` is the app itself: build TestClient(client.app, headers=auth("viewer")) for another caller."""
 
-    def build(repository=None, llm=None, security=None, role="approver", resolver=None):
+    def build(repository=None, llm=None, security=None, role="approver", resolver=None, incident_search=None, incident_llm=None):
         dispatcher = WebhookDispatcher(
             client=httpx.Client(transport=webhook_calls["transport"]), attempts=2, backoff_seconds=0
         )
@@ -131,6 +131,8 @@ def make_api(erp, webhook_calls):
             llm=llm,
             security=security or settings_for_tests(),
             resolver=resolver or PUBLIC_HOST,
+            incident_search=incident_search,
+            incident_llm=incident_llm,
         )
         app.state.repo = repo
         return TestClient(app, headers=auth(role))

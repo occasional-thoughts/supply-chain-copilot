@@ -112,3 +112,35 @@ def propose_fixes(store: ScenarioStore, scenario_id: str, top_n: int = 10) -> li
             )
         )
     return fixes
+
+
+@dataclass(frozen=True)
+class ResponseContext:
+    """What a response to a disruption can use: the bottleneck materials, the window the fixes apply to, and the fastest unaffected supplier."""
+
+    bottlenecks: list[tuple[str, int]]   # (raw material, orders it made later), most orders first
+    window_start: object                 # date
+    window_end: object                   # date
+    alternate_id: str | None             # the fastest supplier that is not blocked, if any
+    alternate_lead_time_days: int | None
+    blocked_items: frozenset[str]        # bottleneck materials whose own supplier is blocked (the only ones a supplier switch can help)
+
+
+def response_context(store: ScenarioStore, scenario_id: str, top_n: int = 14) -> ResponseContext | None:
+    """The same reading of a disruption that `propose_fixes` uses, for a finer search. None if no blockage explains the lateness."""
+    ds = store.materialize(scenario_id)
+    bottlenecks = root_cause_items(store, scenario_id, top_n)
+    if not bottlenecks:
+        return None
+    suppliers_in_play = {ds.items[i].supplier_id for i, _ in bottlenecks}
+    relevant = [b for b in ds.blockages if b.supplier_ids & suppliers_in_play]
+    if not relevant:
+        return None
+    blocked = {sid for b in ds.blockages for sid in b.supplier_ids}
+    open_suppliers = sorted((s for s in ds.suppliers.values() if s.id not in blocked), key=lambda s: s.lead_time_days)
+    alternate = open_suppliers[0] if open_suppliers else None
+    return ResponseContext(
+        bottlenecks, min(b.start for b in relevant), max(b.end for b in relevant),
+        alternate.id if alternate else None, alternate.lead_time_days if alternate else None,
+        frozenset(i for i, _ in bottlenecks if ds.items[i].supplier_id in blocked),
+    )

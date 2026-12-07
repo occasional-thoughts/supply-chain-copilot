@@ -48,6 +48,10 @@ from copilot.api.schemas import (
     ChatStepOut,
     CommitIn,
     CommitOut,
+    IncidentDecisionIn,
+    IncidentDecisionOut,
+    IncidentIn,
+    IncidentOut,
     CompareRowOut,
     CreateScenarioIn,
     EventOut,
@@ -81,6 +85,7 @@ from copilot.api.security import (
     verify_password,
 )
 from copilot.api.webhooks import WebhookDispatcher, check_webhook_target, resolve_host
+from copilot.response import Incident, IncidentBook, IncidentStateError, StaleIncident, approve as approve_incident, investigate, memo_markdown, reject as reject_incident
 from copilot.scenarios import Scenario, ScenarioStore, change_from_dict, compare, propose_fixes
 from copilot.web_common import (
     ApiError,
@@ -95,6 +100,7 @@ from copilot.web_common import (
 log = structlog.get_logger("copilot.api")
 
 NOT_FOUND = {404: {"model": ErrorResponse, "description": "Scenario not found"}}
+INCIDENT_NOT_FOUND = {404: {"model": ErrorResponse, "description": "Incident not found"}}
 
 # Documented on every protected route, so the OpenAPI spec shows them.
 STANDARD_ERRORS = {
@@ -118,6 +124,8 @@ def create_app(
     security: SecuritySettings | None = None,
     resolver=resolve_host,
     advisor=None,
+    incident_search: dict | None = None,
+    incident_llm: LLMClient | None = None,
 ) -> FastAPI:
     settings = security or SecuritySettings.from_env()
     secret = jwt_secret or settings.jwt_secret
@@ -136,6 +144,9 @@ def create_app(
         model=os.environ.get("COPILOT_MODEL", "qwen3:8b"),
         base_url=os.environ.get("OLLAMA_URL", "http://127.0.0.1:11434"),
     )
+
+    # The language model may write the short summary at the top of a decision memo (checked, with a template fallback). Opt in:
+    narrator = incident_llm or (assistant_llm if os.environ.get("COPILOT_INCIDENT_NARRATION") == "1" else None)
 
     if advisor is None and os.environ.get("COPILOT_STOCK_ADVISOR") == "1":  # opt in: needs the M5 and Olist data folder on this machine
         try:
@@ -169,7 +180,8 @@ def create_app(
         log.error("database_unavailable", reason=type(exc.orig).__name__ if exc.orig else type(exc).__name__, path_template=getattr(request.scope.get("route"), "path", None))
         return JSONResponse(status_code=503, content=error_body("database_unavailable", "the database cannot be reached right now; try again shortly"))
 
-    state = SimpleNamespace(store=None)
+    state = SimpleNamespace(store=None, book=IncidentBook())
+    investigation_slot = threading.Lock()  # one investigation at a time: each takes seconds of CPU
     lock = threading.RLock()  # one request at a time touches the store and the database
     limiter = RateLimiter(settings.limiter_clock) if settings.limiter_clock else RateLimiter()
 
@@ -199,6 +211,7 @@ def create_app(
     metrics.database_up.set_function(lambda: 1 if repo.ping() else 0)
     metrics.baseline_version.set_function(lambda: state.store.baseline_version if state.store else 0)
     metrics.scenarios.labels("draft").set_function(lambda: sum(s.status == "draft" for s in state.store.list()) if state.store else 0)
+    metrics.incidents_open.set_function(lambda: state.book.open_count())
     metrics.scenarios.labels("committed").set_function(lambda: sum(s.status == "committed" for s in state.store.list()) if state.store else 0)
 
     # ---- helpers -----------------------------------------------------------
@@ -225,7 +238,17 @@ def create_app(
                 raw = load_from_erp()
                 state.store = repo.load_into_store(raw) if repo.has_saved_state() else ScenarioStore(raw)
                 repo.save(state.store)
+                state.book = load_incidents()
             return state.store
+
+    def load_incidents() -> IncidentBook:
+        """Incidents saved before a restart. One that was still being investigated cannot continue: the work was lost with the process."""
+        incidents = [Incident.from_dict(d) for d in repo.load_incidents()]
+        for incident in incidents:
+            if incident.status in ("received", "investigating"):
+                incident.status, incident.error = "failed", "the service restarted during the investigation; investigate again"
+                repo.save_incident(incident.to_dict())
+        return IncidentBook(incidents)
 
     def find(store: ScenarioStore, scenario_id: str) -> Scenario:
         try:
@@ -523,6 +546,146 @@ def create_app(
                 "webhook_delivered" if ok else "webhook_failed", event["scenario_id"], "system", f"{hook.id}: {detail}"
             )
             repo.save(store)
+
+    # ---- incidents: a disruption notice, an investigation, a decision memo, a human decision ---------------------------
+
+    def incident_out(incident: Incident) -> IncidentOut:
+        return IncidentOut(**incident.to_dict())
+
+    def find_incident(incident_id: str) -> Incident:
+        get_store()
+        try:
+            return state.book.get(incident_id)
+        except KeyError:
+            raise ApiError(404, "incident_not_found", f"incident {incident_id} does not exist") from None
+
+    def run_investigation(incident_id: str, actor: str, target: float | None, max_cost: float | None) -> None:
+        """Runs after the response has been sent. Only one at a time; the search itself runs without holding the store lock."""
+        started = time.perf_counter()
+        with investigation_slot:
+            with lock:
+                incident, store = state.book.get(incident_id), get_store()
+            investigate(store, incident, actor, lock, narrator, target, max_cost, **(incident_search or {}))
+            with lock:
+                repo.save(store)
+                repo.save_incident(incident.to_dict())
+        metrics.incident_seconds.observe(time.perf_counter() - started)
+        metrics.incidents.labels(incident.status).inc()
+        log.info("incident_investigated", incident_id=incident_id, status=incident.status, seconds=round(time.perf_counter() - started, 1))
+
+    @app.post(
+        "/incidents", status_code=202, response_model=IncidentOut, dependencies=[Depends(planner)],
+        responses={**STANDARD_ERRORS, 422: {"model": ErrorResponse}, 429: {"model": ErrorResponse, "description": "Too many incidents are being investigated"}},
+        tags=["incidents"],
+    )
+    def report_incident(body: IncidentIn, background: BackgroundTasks, response: Response, who: Principal = Depends(planner)):
+        """Report a disruption. The system investigates in the background and ends with a decision memo; poll GET /incidents/{id}.
+        It changes nothing in the baseline: a person with the approver role decides."""
+        with lock:
+            store = get_store()
+            ports = {s.port.lower(): s.port for s in store.baseline.suppliers.values()}
+            port = ports.get(body.port.lower())
+            if port is None:
+                raise ApiError(422, "unknown_port", f"no supplier ships through {body.port!r}; known ports: {', '.join(sorted(ports.values()))}")
+            if sum(i.status in ("received", "investigating") for i in state.book.list()) >= 3:
+                raise ApiError(429, "too_many_incidents", "three incidents are already being investigated; try again in a minute")
+            incident = state.book.create(body.kind, port, body.days, body.start_in_days, body.source, body.note, who.username)
+            repo.save_incident(incident.to_dict())
+            store.record_event("incident_received", "-", who.username, incident.id)
+            repo.save(store)
+            out = incident_out(incident)
+        response.headers["Location"] = f"/incidents/{incident.id}"
+        background.add_task(run_investigation, incident.id, who.username, body.target_on_time_percent, body.max_cost)
+        return out
+
+    @app.get("/incidents", response_model=Page[IncidentOut], dependencies=[Depends(viewer)], responses=STANDARD_ERRORS, tags=["incidents"])
+    def list_incidents(params: PageParams = Depends(), status: str | None = Query(None)):
+        with lock:
+            get_store()
+            rows = [incident_out(i) for i in state.book.list() if status is None or i.status == status]
+        return paginate(rows, params)
+
+    @app.get("/incidents/{incident_id}", response_model=IncidentOut, dependencies=[Depends(viewer)], responses={**STANDARD_ERRORS, **INCIDENT_NOT_FOUND}, tags=["incidents"])
+    def get_incident(incident_id: str):
+        with lock:
+            return incident_out(find_incident(incident_id))
+
+    @app.get(
+        "/incidents/{incident_id}/memo", dependencies=[Depends(viewer)], responses={**STANDARD_ERRORS, **INCIDENT_NOT_FOUND},
+        response_class=Response, tags=["incidents"],
+    )
+    def get_incident_memo(incident_id: str):
+        """The decision memo as plain markdown, for pasting into an email or a ticket."""
+        with lock:
+            text = memo_markdown(find_incident(incident_id))
+        return Response(text, media_type="text/markdown; charset=utf-8")
+
+    @app.post(
+        "/incidents/{incident_id}/reinvestigate", status_code=202, response_model=IncidentOut, dependencies=[Depends(planner)],
+        responses={**STANDARD_ERRORS, **INCIDENT_NOT_FOUND, 409: {"model": ErrorResponse}}, tags=["incidents"],
+    )
+    def reinvestigate_incident(incident_id: str, background: BackgroundTasks, who: Principal = Depends(planner)):
+        """Run the investigation again (for example after the baseline changed). Not allowed once a decision has been made."""
+        with lock:
+            incident = find_incident(incident_id)
+            if incident.status in ("received", "investigating", "approved", "rejected"):
+                raise ApiError(409, "incident_state", f"incident {incident_id} is {incident.status} and cannot be investigated again")
+            incident.status = "received"
+            repo.save_incident(incident.to_dict())
+            out = incident_out(incident)
+        background.add_task(run_investigation, incident_id, who.username, None, None)
+        return out
+
+    @app.post(
+        "/incidents/{incident_id}/approve", response_model=IncidentDecisionOut, dependencies=[Depends(approver)],
+        responses={**STANDARD_ERRORS, **INCIDENT_NOT_FOUND, 409: {"model": ErrorResponse, "description": "Not awaiting approval, or the baseline changed since the memo"}},
+        tags=["incidents"],
+    )
+    def approve_incident_route(incident_id: str, background: BackgroundTasks, body: IncidentDecisionIn | None = None, who: Principal = Depends(approver)):
+        """Make the recommended response the new baseline. Approver role only; the approver named is the logged-in user."""
+        with lock:
+            store = get_store()
+            incident = find_incident(incident_id)
+            try:
+                version = approve_incident(store, incident, who.username, body.note if body else "")
+            except StaleIncident as exc:
+                raise ApiError(409, "stale_incident", str(exc)) from exc
+            except IncidentStateError as exc:
+                raise ApiError(409, "incident_state", str(exc)) from exc
+            repo.save(store)
+            repo.save_incident(incident.to_dict())
+            event = {
+                "event": "scenario.committed", "scenario_id": incident.response_scenario_id, "incident_id": incident.id,
+                "scenario_name": f"{incident.id}: recommended response", "baseline_version": version, "approved_by": who.username,
+                "committed_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+            }
+            hooks = repo.list_webhooks()
+        metrics.commits.inc()
+        metrics.incidents.labels("approved").inc()
+        log.info("incident_approved", incident_id=incident_id, approved_by=who.username, baseline_version=version)
+        for hook in hooks:
+            background.add_task(notify, hook, event)
+        return IncidentDecisionOut(incident_id=incident_id, status="approved", baseline_version=version, decided_by=who.username)
+
+    @app.post(
+        "/incidents/{incident_id}/reject", response_model=IncidentDecisionOut, dependencies=[Depends(approver)],
+        responses={**STANDARD_ERRORS, **INCIDENT_NOT_FOUND, 409: {"model": ErrorResponse}}, tags=["incidents"],
+    )
+    def reject_incident_route(incident_id: str, body: IncidentDecisionIn | None = None, who: Principal = Depends(approver)):
+        """Close the incident without changing the baseline. Approver role only."""
+        with lock:
+            store = get_store()
+            incident = find_incident(incident_id)
+            try:
+                reject_incident(store, incident, who.username, body.note if body else "")
+            except IncidentStateError as exc:
+                raise ApiError(409, "incident_state", str(exc)) from exc
+            repo.save(store)
+            repo.save_incident(incident.to_dict())
+        metrics.incidents.labels("rejected").inc()
+        log.info("incident_rejected", incident_id=incident_id, rejected_by=who.username)
+        return IncidentDecisionOut(incident_id=incident_id, status="rejected", decided_by=who.username)
+
 
     # ---- the planning assistant ----------------------------------------------
 

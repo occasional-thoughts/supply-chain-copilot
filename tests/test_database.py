@@ -131,6 +131,7 @@ def _filled_sqlite(tmp_path):
     repo.add_webhook(WebhookRecord("WH-1", "https://example.test/hook", "s3cret"))
     repo.add_user("ann", "scrypt$hash-for-the-copy-test", "approver")
     repo.add_security_event("login_ok", "ann", "from 127.0.0.1")
+    repo.save_incident({"id": "INC-001", "status": "awaiting_approval", "port": "Chennai"})
     return str(tmp_path / "source.db"), store
 
 
@@ -139,9 +140,10 @@ def test_copy_moves_every_row_and_verifies_it(tmp_path):
     target = sqlite_url(tmp_path, "target.db")
     command.upgrade(alembic_config(target), "head")
     counts = copy_database(source, target)
-    assert counts == {"scenarios": 2, "events": len(store.events), "webhooks": 1, "meta": 1, "users": 1, "security_events": 1}
+    assert counts == {"scenarios": 2, "events": len(store.events), "webhooks": 1, "meta": 1, "users": 1, "security_events": 1, "incidents": 1}
     assert Repository(target).list_webhooks()[0].secret == "s3cret"
     assert Repository(target).get_user("ann").role == "approver"
+    assert Repository(target).load_incidents() == [{"id": "INC-001", "status": "awaiting_approval", "port": "Chennai"}]
 
 
 def test_copy_refuses_a_target_that_already_has_data(tmp_path):

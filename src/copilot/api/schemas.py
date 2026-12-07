@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from datetime import date
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
@@ -186,3 +186,65 @@ class ChatOut(BaseModel):
     stopped_because: str
     sources: list[ChatSourceOut] = Field(default_factory=list, description="The tool calls the answer's figures came from. Built by code, not written by the model.")
     figures: list[ChatFigureOut] = Field(default_factory=list, description="Every number and id in the answer and where it came from")
+
+
+# ---- incidents -------------------------------------------------------------------------------------------------------
+
+
+class IncidentIn(StrictIn):
+    """A disruption notice. Only port closures are understood so far."""
+
+    kind: Literal["port_closure"] = "port_closure"
+    port: str = Field(min_length=1, max_length=60, description="A port some supplier ships through, for example Chennai")
+    days: int = Field(ge=1, le=120, description="How many days the port is closed")
+    start_in_days: int = Field(0, ge=0, le=365, description="Days after the plan start that the closure begins")
+    source: str = Field("api", max_length=60, description="Where the notice came from (a person, a feed, a test)")
+    note: str = Field("", max_length=300, description="Free text kept with the incident; never shown to the language model")
+    target_on_time_percent: float | None = Field(None, ge=0, le=100, description="Default: one point below the normal plan's on-time rate")
+    max_cost: float | None = Field(None, ge=0, description="Do not recommend a response that costs more than this (made-up units)")
+
+    @field_validator("port", "source", "note")
+    @classmethod
+    def _plain_text(cls, value: str) -> str:
+        if any(ord(c) < 32 or ord(c) == 127 for c in value):
+            raise ValueError("must not contain control characters or line breaks")
+        return value.strip()
+
+
+class IncidentDecisionIn(StrictIn):
+    note: str = Field("", max_length=300)
+
+    @field_validator("note")
+    @classmethod
+    def _plain_text(cls, value: str) -> str:
+        if any(ord(c) < 32 or ord(c) == 127 for c in value):
+            raise ValueError("must not contain control characters or line breaks")
+        return value.strip()
+
+
+class IncidentOut(BaseModel):
+    id: str
+    kind: str
+    port: str
+    days: int
+    start_in_days: int
+    source: str
+    note: str
+    received_at: str
+    created_by: str
+    status: str = Field(description="received, investigating, awaiting_approval, no_action_needed, no_response_found, approved, rejected or failed")
+    baseline_version: int | None
+    disruption_scenario_id: str | None
+    response_scenario_id: str | None
+    memo: dict[str, Any] | None = Field(description="The decision memo: every number comes from the planning engine")
+    decided_by: str | None
+    decided_at: str | None
+    decision_note: str
+    error: str
+
+
+class IncidentDecisionOut(BaseModel):
+    incident_id: str
+    status: str
+    baseline_version: int | None = None
+    decided_by: str

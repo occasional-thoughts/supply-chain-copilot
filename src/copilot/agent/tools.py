@@ -24,7 +24,7 @@ from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
-from copilot.agent.request_check import NeedsClarification as _Needs, check_closure_request, check_stock_request
+from copilot.agent.request_check import NeedsClarification as _Needs, check_closure_request, check_response_request, check_stock_request
 from copilot.scenarios import (
     ExpediteReceipt,
     Fix,
@@ -34,6 +34,7 @@ from copilot.scenarios import (
     propose_fixes,
     root_cause_items,
 )
+from copilot.scenarios.fixes import response_context
 
 
 def cost_units(value: float) -> int:
@@ -96,6 +97,12 @@ class AdviseStockArgs(_Args):
     start_in_days: int = Field(0, ge=0, le=181, description="Days from today until the slowdown starts (0 = today)")
 
 
+class FindBestResponseArgs(_Args):
+    scenario_id: str = Field(description="A disruption scenario YOU created with simulate_port_closure")
+    min_on_time_percent: float | None = Field(None, ge=0, le=100, description="Only if the planner stated a service target: the lowest acceptable on-time percentage. Default: one point below the normal plan.")
+    max_cost: float | None = Field(None, ge=0, description="Only if the planner stated a cost limit (made-up units)")
+
+
 @dataclass(frozen=True)
 class ToolSpec:
     name: str
@@ -137,6 +144,12 @@ class Toolbox:
                 ToolSpec("try_fix", "Create a child scenario that applies one proposed fix, and return its effect and cost compared with the scenario it fixes.", TryFixArgs, True),
                 ToolSpec("expedite_order", "Pull an open purchase order forward to an earlier date, inside a scenario you created.", ExpediteOrderArgs, True),
                 ToolSpec("compare_scenarios", "Compare scenarios side by side: on-time rate, late orders and extra cost.", CompareScenariosArgs, False),
+                ToolSpec(
+                    "find_best_response",
+                    "Search for the cheapest combination of fixes (air freight or buying from another supplier, material by material) that keeps the on-time rate at a target, "
+                    "and create a child scenario that applies it. Takes 10 to 40 seconds. Use it instead of propose_fixes when the planner wants the best or cheapest response.",
+                    FindBestResponseArgs, True,
+                ),
             )
         }
         if advisor is not None:
@@ -156,6 +169,7 @@ class Toolbox:
             "expedite_order": self._expedite_order,
             "compare_scenarios": self._compare,
             "advise_stock_plan": self._advise_stock,
+            "find_best_response": self._find_best_response,
         }
 
     @property
@@ -292,6 +306,68 @@ class Toolbox:
             "kpis": now,
             "baseline_kpis": base,
             "late_orders_vs_baseline": now["orders_late"] - base["orders_late"],
+        }
+
+    def _find_best_response(self, a: FindBestResponseArgs) -> dict[str, Any]:
+        from copilot.response.solver import build_frontier, build_options, pick, refine  # here, not at the top: copilot.response imports the agent
+
+        target = self._target(a.scenario_id)
+        if target is None or target not in self.created or self.store.get(target).parent_id is not None:
+            raise ToolError("choose a disruption scenario you created with simulate_port_closure (not the baseline, and not a fix)")
+        if self.question is not None:
+            try:
+                check_response_request(self.question, a.min_on_time_percent, a.max_cost)
+            except ValueError as exc:
+                raise ToolError(str(exc)) from None
+        self._room_for_another()
+        parent_kpis = self._kpis(self.store.plan_of(target))
+        ctx = response_context(self.store, target)
+        if ctx is None:
+            return {
+                "scenario_id": target, "fixes": [], "kpis": parent_kpis,
+                "headline": self._headline(target, parent_kpis, "no raw material explains any lateness, so there is nothing to fix"),
+                "note": "this scenario did not make any order later than the baseline",
+            }
+        base = self._kpis(self.store.plan_of(None))
+        goal = a.min_on_time_percent if a.min_on_time_percent is not None else round(base["on_time_percent"] - 1.0, 1)
+        parent = self.store.materialize(target)
+        options = build_options(ctx)
+        frontier = build_frontier(parent, options)
+        chosen, reached = pick(frontier, goal, a.max_cost)
+        chosen = refine(frontier, chosen, {o.material: o for o in options if o.kind == "switch"}) if chosen.options else chosen
+        if not chosen.options:
+            return {
+                "scenario_id": target, "fixes": [], "kpis": parent_kpis, "target_on_time_percent": goal, "target_reached": False,
+                "headline": self._headline(target, parent_kpis, "no combination of fixes found improves on doing nothing"),
+                "note": "no scenario was created",
+            }
+        try:
+            child = self.store.create(f"Recommended response to {target}", [o.change for o in chosen.options], parent_id=target, by=self.actor)
+        except ValueError as exc:
+            raise ToolError(str(exc)) from None
+        self.created.append(child.id)
+        _, row = compare(self.store, [child.id], against=target)
+        kpis = self._kpis(self.store.plan_of(child.id))
+        return {
+            "headline": self._headline(
+                f"{child.id} (recommended response to {target})", kpis,
+                f"{self._change_words(row.late_orders_delta, target)} ({target}: {parent_kpis['orders_late']} late); "
+                f"extra cost {cost_units(row.extra_cost)} made-up units; {len(chosen.options)} changes; "
+                f"target of {goal}% on time {'reached' if reached else 'NOT reached'}",
+            ),
+            "scenario_id": child.id,
+            "name": child.name,
+            "fixes_scenario": target,
+            "fixes": [o.label() for o in chosen.options],
+            "kpis": kpis,
+            "late_orders_vs_parent": row.late_orders_delta,
+            "orders_recovered": len(row.recovered),
+            "extra_cost": cost_units(row.extra_cost),
+            "target_on_time_percent": goal,
+            "target_reached": reached,
+            "plans_evaluated": frontier.evaluations,
+            "cost_note": "made-up cost units, only for comparing options",
+            "search_note": "a greedy search: it does not prove this is the cheapest possible combination",
         }
 
     def _advise_stock(self, a: AdviseStockArgs) -> dict[str, Any]:

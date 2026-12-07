@@ -68,3 +68,13 @@ security_events = Table(
     Column("username", String, nullable=False),
     Column("detail", Text, nullable=False, server_default=""),
 )
+
+# Disruption notices and what the system found out about them. The whole incident (including its decision memo) is kept as
+# JSON, because it is read and shown as a whole; only the id and the status are columns, so open ones can be found.
+incidents = Table(
+    "incidents",
+    metadata,
+    Column("id", String, primary_key=True),
+    Column("status", String, nullable=False),
+    Column("data_json", Text, nullable=False),
+)

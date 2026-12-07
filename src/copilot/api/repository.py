@@ -185,6 +185,18 @@ class Repository:
         with self._engine.begin() as conn:
             return conn.execute(delete(db.webhooks).where(db.webhooks.c.id == webhook_id)).rowcount > 0
 
+    # ---- incidents -----------------------------------------------------------
+
+    def save_incident(self, incident_dict: dict) -> None:
+        row = {"id": incident_dict["id"], "status": incident_dict["status"], "data_json": json.dumps(incident_dict)}
+        with self._engine.begin() as conn:
+            conn.execute(delete(db.incidents).where(db.incidents.c.id == row["id"]))
+            conn.execute(insert(db.incidents), [row])
+
+    def load_incidents(self) -> list[dict]:
+        with self._engine.connect() as conn:
+            return [json.loads(r.data_json) for r in conn.execute(select(db.incidents).order_by(db.incidents.c.id))]
+
     # ---- users and the security log -----------------------------------------
 
     def add_user(self, username: str, password_hash: str, role: str) -> None:

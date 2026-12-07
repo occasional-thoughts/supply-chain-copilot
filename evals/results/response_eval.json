@@ -1,0 +1,704 @@
+{
+ "grid": [
+  {
+   "port": "Busan",
+   "days": 10,
+   "late_baseline": 40,
+   "late_closed": 40,
+   "on_time_closed": 98.1,
+   "target": 97.1,
+   "added_late": 0
+  },
+  {
+   "port": "Busan",
+   "days": 20,
+   "late_baseline": 40,
+   "late_closed": 40,
+   "on_time_closed": 98.1,
+   "target": 97.1,
+   "added_late": 0
+  },
+  {
+   "port": "Busan",
+   "days": 30,
+   "late_baseline": 40,
+   "late_closed": 40,
+   "on_time_closed": 98.1,
+   "target": 97.1,
+   "added_late": 0
+  },
+  {
+   "port": "Chennai",
+   "days": 10,
+   "late_baseline": 40,
+   "late_closed": 43,
+   "on_time_closed": 97.9,
+   "target": 97.1,
+   "added_late": 3,
+   "air": {
+    "late": 35,
+    "on_time": 98.3,
+    "cost": 1700,
+    "meets": true,
+    "search_cost_to_match": 1700
+   },
+   "switch": {
+    "late": 47,
+    "on_time": 97.7,
+    "cost": 1062,
+    "meets": true,
+    "search_cost_to_match": 0
+   },
+   "search": {
+    "late": 43,
+    "on_time": 97.9,
+    "cost": 0,
+    "meets": true,
+    "changes": 0,
+    "plans": 9,
+    "seconds": 5.2
+   }
+  },
+  {
+   "port": "Chennai",
+   "days": 20,
+   "late_baseline": 40,
+   "late_closed": 115,
+   "on_time_closed": 94.5,
+   "target": 97.1,
+   "added_late": 75,
+   "air": {
+    "late": 54,
+    "on_time": 97.4,
+    "cost": 27600,
+    "meets": true,
+    "search_cost_to_match": 21462
+   },
+   "switch": {
+    "late": 68,
+    "on_time": 96.7,
+    "cost": 17250,
+    "meets": false,
+    "search_cost_to_match": 15125
+   },
+   "search": {
+    "late": 60,
+    "on_time": 97.1,
+    "cost": 19938,
+    "meets": true,
+    "changes": 11,
+    "plans": 53,
+    "seconds": 33.1
+   }
+  },
+  {
+   "port": "Chennai",
+   "days": 30,
+   "late_baseline": 40,
+   "late_closed": 222,
+   "on_time_closed": 89.3,
+   "target": 97.1,
+   "added_late": 182,
+   "air": {
+    "late": 136,
+    "on_time": 93.5,
+    "cost": 91400,
+    "meets": false,
+    "search_cost_to_match": 59175
+   },
+   "switch": {
+    "late": 149,
+    "on_time": 92.9,
+    "cost": 57125,
+    "meets": false,
+    "search_cost_to_match": 47625
+   },
+   "search": {
+    "late": 132,
+    "on_time": 93.7,
+    "cost": 65925,
+    "meets": false,
+    "changes": 10,
+    "plans": 51,
+    "seconds": 36.2
+   }
+  },
+  {
+   "port": "Colombo",
+   "days": 10,
+   "late_baseline": 40,
+   "late_closed": 40,
+   "on_time_closed": 98.1,
+   "target": 97.1,
+   "added_late": 0
+  },
+  {
+   "port": "Colombo",
+   "days": 20,
+   "late_baseline": 40,
+   "late_closed": 44,
+   "on_time_closed": 97.9,
+   "target": 97.1,
+   "added_late": 4,
+   "air": {
+    "late": 40,
+    "on_time": 98.1,
+    "cost": 5800,
+    "meets": true,
+    "search_cost_to_match": 2000
+   },
+   "switch": {
+    "late": 40,
+    "on_time": 98.1,
+    "cost": 3625,
+    "meets": true,
+    "search_cost_to_match": 2000
+   },
+   "search": {
+    "late": 44,
+    "on_time": 97.9,
+    "cost": 0,
+    "meets": true,
+    "changes": 0,
+    "plans": 11,
+    "seconds": 4.4
+   }
+  },
+  {
+   "port": "Colombo",
+   "days": 30,
+   "late_baseline": 40,
+   "late_closed": 94,
+   "on_time_closed": 95.5,
+   "target": 97.1,
+   "added_late": 54,
+   "air": {
+    "late": 40,
+    "on_time": 98.1,
+    "cost": 31100,
+    "meets": true,
+    "search_cost_to_match": 19438
+   },
+   "switch": {
+    "late": 40,
+    "on_time": 98.1,
+    "cost": 19438,
+    "meets": true,
+    "search_cost_to_match": 19438
+   },
+   "search": {
+    "late": 56,
+    "on_time": 97.3,
+    "cost": 8938,
+    "meets": true,
+    "changes": 3,
+    "plans": 23,
+    "seconds": 10.9
+   }
+  },
+  {
+   "port": "Los Angeles",
+   "days": 10,
+   "late_baseline": 40,
+   "late_closed": 40,
+   "on_time_closed": 98.1,
+   "target": 97.1,
+   "added_late": 0
+  },
+  {
+   "port": "Los Angeles",
+   "days": 20,
+   "late_baseline": 40,
+   "late_closed": 40,
+   "on_time_closed": 98.1,
+   "target": 97.1,
+   "added_late": 0
+  },
+  {
+   "port": "Los Angeles",
+   "days": 30,
+   "late_baseline": 40,
+   "late_closed": 40,
+   "on_time_closed": 98.1,
+   "target": 97.1,
+   "added_late": 0
+  },
+  {
+   "port": "Mumbai",
+   "days": 10,
+   "late_baseline": 40,
+   "late_closed": 41,
+   "on_time_closed": 98.0,
+   "target": 97.1,
+   "added_late": 1,
+   "air": {
+    "late": 37,
+    "on_time": 98.2,
+    "cost": 2400,
+    "meets": true,
+    "search_cost_to_match": 2400
+   },
+   "switch": {
+    "late": 42,
+    "on_time": 98.0,
+    "cost": 1500,
+    "meets": true,
+    "search_cost_to_match": 0
+   },
+   "search": {
+    "late": 41,
+    "on_time": 98.0,
+    "cost": 0,
+    "meets": true,
+    "changes": 0,
+    "plans": 6,
+    "seconds": 3.0
+   }
+  },
+  {
+   "port": "Mumbai",
+   "days": 20,
+   "late_baseline": 40,
+   "late_closed": 64,
+   "on_time_closed": 96.9,
+   "target": 97.1,
+   "added_late": 24,
+   "air": {
+    "late": 33,
+    "on_time": 98.4,
+    "cost": 26600,
+    "meets": true,
+    "search_cost_to_match": 25625
+   },
+   "switch": {
+    "late": 43,
+    "on_time": 97.9,
+    "cost": 16625,
+    "meets": true,
+    "search_cost_to_match": 16625
+   },
+   "search": {
+    "late": 57,
+    "on_time": 97.3,
+    "cost": 1500,
+    "meets": true,
+    "changes": 1,
+    "plans": 19,
+    "seconds": 11.8
+   }
+  },
+  {
+   "port": "Mumbai",
+   "days": 30,
+   "late_baseline": 40,
+   "late_closed": 104,
+   "on_time_closed": 95.0,
+   "target": 97.1,
+   "added_late": 64,
+   "air": {
+    "late": 33,
+    "on_time": 98.4,
+    "cost": 51700,
+    "meets": true,
+    "search_cost_to_match": 47912
+   },
+   "switch": {
+    "late": 43,
+    "on_time": 97.9,
+    "cost": 32312,
+    "meets": true,
+    "search_cost_to_match": 32312
+   },
+   "search": {
+    "late": 54,
+    "on_time": 97.4,
+    "cost": 16625,
+    "meets": true,
+    "changes": 5,
+    "plans": 27,
+    "seconds": 18.5
+   }
+  },
+  {
+   "port": "Mundra",
+   "days": 10,
+   "late_baseline": 40,
+   "late_closed": 40,
+   "on_time_closed": 98.1,
+   "target": 97.1,
+   "added_late": 0
+  },
+  {
+   "port": "Mundra",
+   "days": 20,
+   "late_baseline": 40,
+   "late_closed": 87,
+   "on_time_closed": 95.8,
+   "target": 97.1,
+   "added_late": 47,
+   "air": {
+    "late": 41,
+    "on_time": 98.0,
+    "cost": 32800,
+    "meets": true,
+    "search_cost_to_match": 25150
+   },
+   "switch": {
+    "late": 42,
+    "on_time": 98.0,
+    "cost": 20500,
+    "meets": true,
+    "search_cost_to_match": 20500
+   },
+   "search": {
+    "late": 54,
+    "on_time": 97.4,
+    "cost": 16938,
+    "meets": true,
+    "changes": 3,
+    "plans": 23,
+    "seconds": 15.1
+   }
+  },
+  {
+   "port": "Mundra",
+   "days": 30,
+   "late_baseline": 40,
+   "late_closed": 153,
+   "on_time_closed": 92.7,
+   "target": 97.1,
+   "added_late": 113,
+   "air": {
+    "late": 47,
+    "on_time": 97.7,
+    "cost": 103600,
+    "meets": true,
+    "search_cost_to_match": 74050
+   },
+   "switch": {
+    "late": 48,
+    "on_time": 97.7,
+    "cost": 64750,
+    "meets": true,
+    "search_cost_to_match": 64750
+   },
+   "search": {
+    "late": 49,
+    "on_time": 97.6,
+    "cost": 63750,
+    "meets": true,
+    "changes": 7,
+    "plans": 31,
+    "seconds": 21.9
+   }
+  },
+  {
+   "port": "Rotterdam",
+   "days": 10,
+   "late_baseline": 40,
+   "late_closed": 40,
+   "on_time_closed": 98.1,
+   "target": 97.1,
+   "added_late": 0
+  },
+  {
+   "port": "Rotterdam",
+   "days": 20,
+   "late_baseline": 40,
+   "late_closed": 40,
+   "on_time_closed": 98.1,
+   "target": 97.1,
+   "added_late": 0
+  },
+  {
+   "port": "Rotterdam",
+   "days": 30,
+   "late_baseline": 40,
+   "late_closed": 40,
+   "on_time_closed": 98.1,
+   "target": 97.1,
+   "added_late": 0
+  },
+  {
+   "port": "Shanghai",
+   "days": 10,
+   "late_baseline": 40,
+   "late_closed": 40,
+   "on_time_closed": 98.1,
+   "target": 97.1,
+   "added_late": 0
+  },
+  {
+   "port": "Shanghai",
+   "days": 20,
+   "late_baseline": 40,
+   "late_closed": 40,
+   "on_time_closed": 98.1,
+   "target": 97.1,
+   "added_late": 0
+  },
+  {
+   "port": "Shanghai",
+   "days": 30,
+   "late_baseline": 40,
+   "late_closed": 57,
+   "on_time_closed": 97.3,
+   "target": 97.1,
+   "added_late": 17,
+   "air": {
+    "late": 39,
+    "on_time": 98.1,
+    "cost": 8500,
+    "meets": true,
+    "search_cost_to_match": null
+   },
+   "switch": {
+    "late": 39,
+    "on_time": 98.1,
+    "cost": 5312,
+    "meets": true,
+    "search_cost_to_match": null
+   },
+   "search": {
+    "late": 57,
+    "on_time": 97.3,
+    "cost": 0,
+    "meets": true,
+    "changes": 0,
+    "plans": 17,
+    "seconds": 6.2
+   }
+  },
+  {
+   "port": "Shenzhen",
+   "days": 10,
+   "late_baseline": 40,
+   "late_closed": 40,
+   "on_time_closed": 98.1,
+   "target": 97.1,
+   "added_late": 0
+  },
+  {
+   "port": "Shenzhen",
+   "days": 20,
+   "late_baseline": 40,
+   "late_closed": 41,
+   "on_time_closed": 98.0,
+   "target": 97.1,
+   "added_late": 1,
+   "air": {
+    "late": 40,
+    "on_time": 98.1,
+    "cost": 200,
+    "meets": true,
+    "search_cost_to_match": 125
+   },
+   "switch": {
+    "late": 40,
+    "on_time": 98.1,
+    "cost": 125,
+    "meets": true,
+    "search_cost_to_match": 125
+   },
+   "search": {
+    "late": 41,
+    "on_time": 98.0,
+    "cost": 0,
+    "meets": true,
+    "changes": 0,
+    "plans": 3,
+    "seconds": 1.1
+   }
+  },
+  {
+   "port": "Shenzhen",
+   "days": 30,
+   "late_baseline": 40,
+   "late_closed": 55,
+   "on_time_closed": 97.4,
+   "target": 97.1,
+   "added_late": 15,
+   "air": {
+    "late": 40,
+    "on_time": 98.1,
+    "cost": 7000,
+    "meets": true,
+    "search_cost_to_match": 4375
+   },
+   "switch": {
+    "late": 40,
+    "on_time": 98.1,
+    "cost": 4375,
+    "meets": true,
+    "search_cost_to_match": 4375
+   },
+   "search": {
+    "late": 55,
+    "on_time": 97.4,
+    "cost": 0,
+    "meets": true,
+    "changes": 0,
+    "plans": 15,
+    "seconds": 6.6
+   }
+  },
+  {
+   "port": "Singapore",
+   "days": 10,
+   "late_baseline": 40,
+   "late_closed": 40,
+   "on_time_closed": 98.1,
+   "target": 97.1,
+   "added_late": 0
+  },
+  {
+   "port": "Singapore",
+   "days": 20,
+   "late_baseline": 40,
+   "late_closed": 41,
+   "on_time_closed": 98.0,
+   "target": 97.1,
+   "added_late": 1,
+   "air": {
+    "late": 39,
+    "on_time": 98.1,
+    "cost": 2100,
+    "meets": true,
+    "search_cost_to_match": 1312
+   },
+   "switch": {
+    "late": 39,
+    "on_time": 98.1,
+    "cost": 1312,
+    "meets": true,
+    "search_cost_to_match": 1312
+   },
+   "search": {
+    "late": 41,
+    "on_time": 98.0,
+    "cost": 0,
+    "meets": true,
+    "changes": 0,
+    "plans": 7,
+    "seconds": 2.6
+   }
+  },
+  {
+   "port": "Singapore",
+   "days": 30,
+   "late_baseline": 40,
+   "late_closed": 93,
+   "on_time_closed": 95.5,
+   "target": 97.1,
+   "added_late": 53,
+   "air": {
+    "late": 40,
+    "on_time": 98.1,
+    "cost": 28700,
+    "meets": true,
+    "search_cost_to_match": 17938
+   },
+   "switch": {
+    "late": 40,
+    "on_time": 98.1,
+    "cost": 17938,
+    "meets": true,
+    "search_cost_to_match": 17938
+   },
+   "search": {
+    "late": 48,
+    "on_time": 97.7,
+    "cost": 14312,
+    "meets": true,
+    "changes": 5,
+    "plans": 27,
+    "seconds": 13.8
+   }
+  }
+ ],
+ "exhaustive": [
+  {
+   "port": "Chennai",
+   "days": 20,
+   "materials": 5,
+   "plans_exhaustive": 243,
+   "plans_search": 19,
+   "target": 97.1,
+   "search": {
+    "late": 66,
+    "cost": 19000,
+    "meets": false
+   },
+   "same_service_cheapest": {
+    "late": 66,
+    "cost": 19000
+   },
+   "same_money_fewest_late": {
+    "late": 66,
+    "cost": 19000
+   },
+   "reachable_target": 96.3,
+   "reachable": {
+    "search_cost": 17875,
+    "search_meets": true,
+    "best_cost": 13112
+   }
+  },
+  {
+   "port": "Chennai",
+   "days": 30,
+   "materials": 5,
+   "plans_exhaustive": 243,
+   "plans_search": 19,
+   "target": 97.1,
+   "search": {
+    "late": 166,
+    "cost": 43762,
+    "meets": false
+   },
+   "same_service_cheapest": {
+    "late": 166,
+    "cost": 43762
+   },
+   "same_money_fewest_late": {
+    "late": 166,
+    "cost": 43762
+   },
+   "reachable_target": 91.5,
+   "reachable": {
+    "search_cost": 32812,
+    "search_meets": true,
+    "best_cost": 31725
+   }
+  },
+  {
+   "port": "Mumbai",
+   "days": 30,
+   "materials": 5,
+   "plans_exhaustive": 243,
+   "plans_search": 19,
+   "target": 97.1,
+   "search": {
+    "late": 59,
+    "cost": 16575,
+    "meets": true
+   },
+   "same_service_cheapest": {
+    "late": 59,
+    "cost": 16575
+   },
+   "same_money_fewest_late": {
+    "late": 59,
+    "cost": 16575
+   },
+   "reachable_target": 97.3,
+   "reachable": {
+    "search_cost": 27125,
+    "search_meets": true,
+    "best_cost": 27125
+   }
+  }
+ ],
+ "target": 97.1,
+ "seconds": 531.5660702079767
+}

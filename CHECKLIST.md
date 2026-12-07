@@ -187,6 +187,17 @@ Use: the cost simulator, PPO (stable-baselines3), the assistant's tool layer. Re
 - [ ] Explain how the stock advice tool stops the model inventing a number or a limit, with the cut-by-30% example
 - [ ] Done when: you can say, in two sentences, what V3 added and what it must not be used to claim
 
+### Incident response: a notice arrives, the system investigates, a person decides
+Learn: background work in an API, searching a space of fixes, checking a model's text against facts, approval gates and stale decisions.
+Use: the planning engine, FastAPI background tasks, the assistant's tool layer. Read `docs/incident-response.md` and `notes/walkthrough-incidents.md`.
+- [ ] Explain the flow from a notice to an approved response, and which steps use a language model
+- [ ] Explain the greedy response search, its frontier and what it can miss
+- [ ] Explain what `docs/incident-response-eval.md` measured (Part A and Part B) and what it does not show
+- [ ] Explain why the search runs without the shared lock, and how that was tested
+- [ ] Explain the stale-memo guard and why the approver's name comes from the login
+- [ ] Explain how the model's summary is checked, and why the incident note never reaches the model
+- [ ] Done when: you can say, in two sentences, what this added and what it must not be used to claim
+
 ---
 
 ## Honesty rules

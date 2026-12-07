@@ -92,6 +92,13 @@ MATRIX = [
     ("POST", "/scenarios", {"name": "matrix", "changes": [CHENNAI_CLOSURE]}, "planner", 201),
     ("POST", "/scenarios/SC-001/changes", {"changes": [{"type": "AddStock", "item_id": "RM-001", "qty": 1}]}, "planner", 200),
     ("POST", "/agent/chat", CHAT, "planner", 200),
+    ("GET", "/incidents", None, "viewer", 200),
+    ("GET", "/incidents/INC-001", None, "viewer", 200),
+    ("GET", "/incidents/INC-001/memo", None, "viewer", 200),
+    ("POST", "/incidents", {"port": "Shanghai", "days": 3}, "planner", 202),
+    ("POST", "/incidents/INC-001/reinvestigate", None, "planner", 202),
+    ("POST", "/incidents/INC-002/reject", None, "approver", 200),
+    ("POST", "/incidents/INC-001/approve", None, "approver", 200),  # before the baseline refresh, which would make the memo stale
     ("GET", "/events", None, "approver", 200),
     ("GET", "/security-events", None, "approver", 200),
     ("GET", "/webhooks", None, "approver", 200),
@@ -104,9 +111,12 @@ MATRIX = [
 PUBLIC = {("GET", "/health"), ("POST", "/auth/login"), ("GET", "/"), ("GET", "/metrics")}
 
 
-def _fixture_app(make_api):
-    api = make_api(llm=ScriptedLLM(CHAT_SCRIPT * 3))
+def _fixture_app(make_api, incidents=False):
+    api = make_api(llm=ScriptedLLM(CHAT_SCRIPT * 3), incident_search={"max_evaluations": 4})
     assert api.post("/scenarios", json={"name": "first", "changes": [CHENNAI_CLOSURE]}).status_code == 201
+    if incidents:  # two incidents with a response waiting: one to approve, one to reject (the matrix needs them; other tests count scenarios)
+        for days in (20, 21):
+            assert api.post("/incidents", json={"port": "Chennai", "days": days}).status_code == 202
     webhook_id = api.post("/webhooks", json={"url": "https://example.test/hook"}).json()["id"]
     return api, webhook_id
 
@@ -115,6 +125,7 @@ def _template(path: str) -> str:
     """'/scenarios/SC-001/kpis?x=1' -> '/scenarios/{scenario_id}/kpis', the way the app declares it."""
     path = path.split("?")[0]
     path = re.sub(r"^/scenarios/(SC-001|baseline)", "/scenarios/{scenario_id}", path)
+    path = re.sub(r"^/incidents/INC-00\d", "/incidents/{incident_id}", path)
     return path.replace("/webhooks/WH-PLACEHOLDER", "/webhooks/{webhook_id}")
 
 
@@ -153,7 +164,7 @@ def test_every_route_is_either_public_or_has_a_role_and_the_table_matches():
 @pytest.mark.parametrize("who", [None, *ROLES])
 def test_role_matrix(make_api, who):
     """Every route called as every kind of caller (not logged in, viewer, planner, approver)."""
-    api, webhook_id = _fixture_app(make_api)
+    api, webhook_id = _fixture_app(make_api, incidents=True)
     caller = anonymous(api) if who is None else as_(api, who)
     problems = []
     for method, path, body, minimum, ok_status in MATRIX:

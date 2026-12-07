@@ -404,3 +404,15 @@ Each of the three cost rates was moved on its own to a lower and a higher value 
 - Formulas tuned at the base rates and used at other rates were mostly within 5% of retuned ones, worst +10.0%. Tuning noise is of similar size, so differences of about 4% are ties.
 - In 15 of 21 retuned settings the best buffer was the smallest value in the search grid, so the formulas' search was often cut short; this may explain some of the cells where the agent edges ahead. Not tested.
 - Rates were moved one at a time only; combinations were not run. Agents were not retrained per setting.
+
+## Incident response (7 Dec 2026; `docs/incident-response.md`, `docs/incident-response-eval.md`)
+
+- Only port closures are understood as incidents. The notice comes from a person or a script; there is no real news feed, and a false notice would be investigated like a true one (it still changes nothing until an approver decides).
+- The response search is greedy. It tries options one at a time and never tries an option that helps nothing alone, so two fixes that only help together can be missed. Its first version also could not reach the service level of the air-freight preset in 8 of 30 comparisons (it chose the cheaper kind for each material and never air freight); a second walk using air freight only fixed that, and the evaluation was run again. Now, at the same service as the engine's two presets, it is cheaper in 17 of 30 comparisons, equal in 11, never dearer, and cannot match 2 (cases where a preset also fixes lateness that existed before the closure). On cases small enough to try every combination (5 materials, 3 cases) its own answer was exactly the cheapest at that service; asked for a specific target it overspent in two: 36% more than the best for 96.3% on time (a 20-day Chennai closure) and 3% more for 91.5% (30 days). On the full set of up to 14 materials the true best is unknown.
+- Fixes are two kinds only (5-day air freight, one alternate supplier), whole materials only, with the engine's assumed premiums. No quantities, no capacity limit on the alternate supplier.
+- The target is "normal on-time rate minus one point" unless a person passes another. Costs are made-up units.
+- Approving a response commits the closure itself into the baseline too, because the response branches off it. The memo says so.
+- The search takes about 3 to 40 seconds per incident on this machine (median 11 s in the evaluation) and runs one at a time. Called through the assistant tool it holds the app's lock for that time, so other requests wait; the incident route does not.
+- The incident's free-text note is stored and never shown to the language model, but it is shown to people in the incident record: treat it as untrusted text.
+- Only a restart-safe state is kept: an incident that was being investigated when the service stopped is marked failed and must be investigated again.
+- The memo's language-model summary (opt-in) is checked for numbers and ids and for claims of actions, not for wording quality or tone.

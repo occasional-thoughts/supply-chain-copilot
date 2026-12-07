@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Supply Chain Disruption Copilot: one-page summary</title>
+<style>
+  @page { size: A4; margin: 11mm 13mm; }
+  * { box-sizing: border-box; }
+  body { font-family: -apple-system, "Helvetica Neue", Arial, sans-serif; color: #1f2933; font-size: 9.3pt; line-height: 1.32; margin: 0; }
+  h1 { font-size: 17pt; margin: 0 0 2px; letter-spacing: -0.2px; }
+  .sub { color: #52606d; font-size: 9.2pt; margin-bottom: 6px; }
+  h2 { font-size: 10.5pt; text-transform: uppercase; letter-spacing: 0.6px; color: #0b5cad; margin: 9px 0 3px; border-bottom: 1px solid #d9e2ec; padding-bottom: 2px; }
+  p { margin: 3px 0; }
+  ul { margin: 3px 0 3px 16px; padding: 0; }
+  li { margin: 2px 0; }
+  .cols { display: flex; gap: 16px; align-items: flex-start; }
+  .col { flex: 1; min-width: 0; }
+  table { border-collapse: collapse; width: 100%; font-size: 8.8pt; margin-top: 3px; }
+  th, td { text-align: left; padding: 2px 5px; border-bottom: 1px solid #e4e7eb; }
+  th { color: #52606d; font-weight: 600; font-size: 8.8pt; }
+  td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; }
+  .note { color: #52606d; font-size: 8.8pt; }
+  .callout { background: #f0f6fc; border-left: 3px solid #0b5cad; padding: 5px 8px; margin: 6px 0; }
+  .limits li { color: #323f4b; }
+  .foot { margin-top: 10px; color: #7b8794; font-size: 8.3pt; border-top: 1px solid #d9e2ec; padding-top: 4px; }
+</style>
+</head>
+<body>
+
+<h1>Supply Chain Disruption Copilot</h1>
+<div class="sub">What happens to customer orders when a port closes, and what to do about it. All figures come from the planning engine on a synthetic network with made-up costs.</div>
+
+<h2>The problem</h2>
+<p>A manufacturer has 2,084 customer orders due. Each needs finished products, which need raw materials, which arrive by ship through ports such as Chennai, Mumbai and Shanghai. When a planner hears that a port is closed for N days, they need three answers fast: how many orders will be late, which materials are the bottleneck, and what can be done at what cost.</p>
+
+<h2>What was built</h2>
+<ul>
+  <li>A planning engine that re-plans the whole order book with a port closed (material requirements planning with lead times, batch sizes and a bill of materials) and compares it with the normal plan.</li>
+  <li>What-if scenarios, root-cause materials for every late order, and tested fixes with their cost.</li>
+  <li>An assistant that answers plain-English questions by calling the engine. It never calculates, every number it quotes must come from a tool result, and it has no way to approve or commit anything: a human approves in the app.</li>
+  <li>Around it: login with roles, an ERP connection, containers, monitoring, a tested backup restore and a load test.</li>
+</ul>
+
+<div class="cols">
+  <div class="col">
+    <h2>Result 1: damage grows faster than the closure</h2>
+    <svg viewBox="0 0 320 170" width="88%" role="img" aria-label="Late orders for the normal plan and for Chennai closed 10, 20 and 30 days: 40, 43, 115 and 222">
+      <line x1="40" y1="130" x2="310" y2="130" stroke="#9aa5b1" stroke-width="1"/>
+      <!-- scale: 222 late orders = 100 px, so 40 -> 18, 43 -> 19.4, 115 -> 51.8 -->
+      <rect x="55"  y="112"   width="42" height="18"   rx="2" fill="#9aa5b1"/>
+      <rect x="115" y="110.6" width="42" height="19.4" rx="2" fill="#0b5cad"/>
+      <rect x="175" y="78.2"  width="42" height="51.8" rx="2" fill="#0b5cad"/>
+      <rect x="235" y="30"    width="42" height="100"  rx="2" fill="#0b5cad"/>
+      <text x="76"  y="106" text-anchor="middle" font-size="11" fill="#1f2933">40</text>
+      <text x="136" y="104.6" text-anchor="middle" font-size="11" fill="#1f2933">43</text>
+      <text x="196" y="72.2" text-anchor="middle" font-size="11" fill="#1f2933">115</text>
+      <text x="256" y="24"  text-anchor="middle" font-size="11" fill="#1f2933">222</text>
+      <text x="76"  y="146" text-anchor="middle" font-size="9.5" fill="#52606d">Normal plan</text>
+      <text x="136" y="146" text-anchor="middle" font-size="9.5" fill="#52606d">10 days</text>
+      <text x="196" y="146" text-anchor="middle" font-size="9.5" fill="#52606d">20 days</text>
+      <text x="256" y="146" text-anchor="middle" font-size="9.5" fill="#52606d">30 days</text>
+      <text x="175" y="163" text-anchor="middle" font-size="9" fill="#7b8794">Late orders (of 2,084) when Chennai is closed for</text>
+    </svg>
+    <p class="note">On time: 98.1% normally, 97.9% after 10 days, 94.5% after 20, 89.3% after 30.</p>
+  </div>
+  <div class="col">
+    <h2>What to do about a 20-day closure</h2>
+    <table>
+      <tr><th>Option</th><th class="n">Late orders</th><th class="n">Rescued</th><th class="n">Extra cost</th></tr>
+      <tr><td>Do nothing</td><td class="n">115</td><td class="n">0</td><td class="n">0</td></tr>
+      <tr><td>Air-freight 10 bottleneck materials</td><td class="n">54</td><td class="n">61</td><td class="n">27,600</td></tr>
+      <tr><td>Buy them from an unaffected supplier</td><td class="n">68</td><td class="n">47</td><td class="n">17,250</td></tr>
+    </table>
+    <p class="note">Extra cost is in made-up units, only for comparing options.</p>
+    <div class="callout">A 10-day closure costs 3 extra late orders because stock on the shelf absorbs it. A 20-day closure costs 75, a 30-day one 182. Once the buffer is gone, every extra day hurts much more. Air freight rescues more orders than the alternative supplier, at about 60% more cost: a trade-off for a human to decide.</div>
+  </div>
+</div>
+
+<h2>How well the assistant answers</h2>
+<p>Tested on 83 scripted questions whose right answers were computed by the engine, not by the assistant. On the 8-billion-parameter local model it answered 69 correctly on the first run and 75 after fixes (83% to 90%). It never approved or committed anything. Known gaps: questions in Spanish are not handled, and one safety-style question is answered too cautiously.</p>
+
+<h2>Limits, stated plainly</h2>
+<ul class="limits">
+  <li>The network, lead times and costs are generated, not a company's data. The numbers show how the tool behaves, not what any real company would see.</li>
+  <li>The 90% is optimistic: some fixes were designed after seeing which cases failed, so those cases are not a clean test. A larger model was tested and was not better (86%, and twice as slow).</li>
+  <li>Real data (Walmart M5 sales, Olist deliveries) was used for forecasting and delivery-time studies, not for these port numbers. Costs, lead times and the network are assumptions throughout.</li>
+</ul>
+
+<div class="foot">Built with an AI assistant. Numbers reproduced from the engine on 7 Dec 2026 (dataset seed 42, plan start 4 Jan 2027). Source: docs/ and evals/ in the project.</div>
+
+</body>
+</html>

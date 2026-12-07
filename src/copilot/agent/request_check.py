@@ -134,3 +134,28 @@ def check_stock_request(question: str, limit_percent: int, extra_days: int, leng
             )
         if start_in_days != 0 and start_in_days not in durations:
             raise ValueError(f"start_in_days={start_in_days} does not match the question. Use 0 unless the planner said when the slowdown starts.")
+
+
+_NUMBER_IN_TEXT = re.compile(r"(?<![\w.])(\d[\d,]*(?:\.\d+)?)(?![\w])")
+
+
+def stated_numbers(question: str) -> set[float]:
+    """Every plain number in the question ("97.5", "20,000"), so a limit the model passes can be checked against what was said."""
+    out = set()
+    for m in _NUMBER_IN_TEXT.finditer(question):
+        try:
+            out.add(float(m.group(1).replace(",", "")))
+        except ValueError:
+            pass
+    return out
+
+
+def check_response_request(question: str, min_on_time_percent: float | None, max_cost: float | None) -> None:
+    """A service target or a cost cap that the model passes to the response search must be a number the planner wrote."""
+    said = stated_numbers(question)
+    if min_on_time_percent is not None and min_on_time_percent not in said:
+        raise ValueError(
+            f"min_on_time_percent={min_on_time_percent:g} is not a number in the planner's question. Leave it out unless the planner gave a service target."
+        )
+    if max_cost is not None and max_cost not in said:
+        raise ValueError(f"max_cost={max_cost:g} is not a number in the planner's question. Leave it out unless the planner gave a cost limit.")

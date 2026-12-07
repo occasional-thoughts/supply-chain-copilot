@@ -108,6 +108,9 @@ class ApiMetrics(Metrics):
         self.database_up = Gauge("copilot_database_up", "1 if the database answers, else 0 (checked at each scrape)", registry=r)
         self.baseline_version = Gauge("copilot_baseline_version", "Current baseline version (0 until the first request loads it)", registry=r)
         self.scenarios = Gauge("copilot_scenarios", "Scenarios by status", ["status"], registry=r)
+        self.incidents = Counter("copilot_incidents_total", "Incidents that finished an investigation or a decision, by result", ["result"], registry=r)
+        self.incidents_open = Gauge("copilot_incidents_open", "Incidents received, being investigated or awaiting a decision", registry=r)
+        self.incident_seconds = Histogram("copilot_incident_investigation_seconds", "Time to investigate one incident", buckets=(1, 2, 5, 10, 20, 30, 60, 120, 300), registry=r)
 
 
 # ---- the middleware ----------------------------------------------------------
