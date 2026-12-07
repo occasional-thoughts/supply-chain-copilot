@@ -355,3 +355,14 @@ What you should not assume:
 - The slowdown demo applies a real-sized factor (x1.41, its peak x1.5) to every raw material of the synthetic dataset as a permanent change. That overstates what a four-week episode would do and borrows only a relative size from parcel delivery. It shows how little slack the synthetic baseline has (a 10% stretch already takes late orders from 40 to 103). It is a sensitivity check, not a prediction.
 - The data is licensed CC BY-NC-SA 4.0. The repository holds only aggregate numbers; if you publish it, decide what licence the reports carry and keep the attribution.
 - The planner, the agent and the API still run on the synthetic dataset. Olist is not wired into them.
+
+## Cost-based ordering simulator (Version 3, phase 1; 7 Dec 2026; `docs/inventory-baselines.md`)
+
+Built: `src/copilot/inventory/` (cost model, day-by-day simulator, policies, evaluation) and `tests/test_inventory.py` (11 tests). It is separate from the original planner and does not change it.
+
+What you should not assume:
+- The cost rates (25% a year holding, 25 per order, 2% of price per unit per day late) and every item's usual lead time are assumptions, not company data. Results hold for costs of this kind and can reorder if the ratios change. No sensitivity run over the rates has been done yet.
+- Only the demand (M5, 300 item-store series) and the SHAPE of delivery-time risk (Olist ratios) are real. A real parcel's delay shape is borrowed for suppliers it does not describe.
+- Items are ordered independently. There is no storage limit, no cash limit, no shared shipments and no second supplier, so the interesting trade-offs between items are not in it yet.
+- The main finding so far: against a planner that orders the exact shortfall every week (what the original planner effectively does) cost falls by about 70%, almost all of it from batching orders because each order has a fixed cost. Against a planner that already batches at the economic order quantity, safety stock, per-item tuning and learning lead times add about nothing (within -5% to +5%, and learning lead times was slightly worse). The lot-for-lot reference is therefore a weak one and the economic-lot reference is the fair one.
+- The disruption is one four-week window taken from one real slow period; policies were not asked to detect it.

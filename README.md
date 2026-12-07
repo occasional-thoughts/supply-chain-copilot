@@ -161,3 +161,12 @@ COPILOT_REAL_DATA_TESTS=1 .venv/bin/python -m pytest tests/test_olist.py -q   # 
 ```
 
 Reports (aggregate numbers only): `docs/olist-data-quality-report.md`, `docs/olist-delivery-analysis.md` (slow periods, how well delivery-date promises hold up on unseen orders), `docs/olist-shock-demo.md` (a real-sized slowdown applied to the synthetic supply chain). What it does not show: LIMITATIONS.md, last section.
+
+## Cost-based ordering (Version 3, phase 1)
+
+```
+.venv/bin/python scripts/inventory_baselines.py        # 300 items, about 15 seconds; writes docs/inventory-baselines.md
+.venv/bin/python -m pytest tests/test_inventory.py -q
+```
+
+A day-by-day simulator with holding, ordering and lateness costs, driven by real demand (M5) and real delivery-time spread (Olist); four ordering policies compared on weeks they were not tuned on. See `docs/inventory-baselines.md` and LIMITATIONS.md, last section.
