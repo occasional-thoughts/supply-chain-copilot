@@ -189,8 +189,6 @@ Use: the cost simulator, PPO (stable-baselines3), the assistant's tool layer. Re
 
 ---
 
----
-
 ## Honesty rules
 - Only put on the resume what actually runs.
 - Only quote numbers your own evals or backtests produced.
