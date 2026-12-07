@@ -6,7 +6,7 @@ Rule: if you can't explain it, it isn't done.
 Working mode: tutor mode. Claude explains each piece, you type the code, Claude reviews.
 Interview date: ____ (fill in; if it is under 2 weeks away, finish Phase 0 and Version 1 steps 1-5 first)
 
-Status (7 Dec 2026): code for V1 steps 1 to 8, V2 weeks 1 (except Olist, which needs your own Kaggle download), 2, 3 and 4 is written and tested (563 tests pass, 5 skipped; week 4 roles and abuse tests in tests/test_security.py, scans in scripts/security_scan.sh, see docs/security-week4.md; agent eval, 83 cases: qwen3:8b 83% on the first run and 90% after fixes, qwen3:14b 78% and 86%, see docs/agent-reliability-week3.md). The boxes below stay
+Status (7 Dec 2026): code for V1 steps 1 to 8, V2 weeks 1 (except Olist, which needs your own Kaggle download), 2, 3, 4 and 5 is written and tested (586 tests pass, 5 skipped; week 5 stack, logs, metrics, backups, load test and runbook: docs/runbook.md, docs/load-test-week5.md; week 4 roles and abuse tests in tests/test_security.py, scans in scripts/security_scan.sh, see docs/security-week4.md; agent eval, 83 cases: qwen3:8b 83% on the first run and 90% after fixes, qwen3:14b 78% and 86%, see docs/agent-reliability-week3.md). The boxes below stay
 unticked until you can explain each item out loud. Read notes/walkthrough-steps-1-2.md and notes/walkthrough-step-3.md and notes/walkthrough-step-4.md and notes/walkthrough-step-5.md and notes/walkthrough-step-6.md first.
 
 ---
