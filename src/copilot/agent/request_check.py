@@ -83,3 +83,54 @@ def check_closure_request(question: str, port: str, days: int, start_in_days: in
         raise ValueError(
             f"start_in_days={start_in_days} does not match the question. Use 0 unless the planner said when the closure starts."
         )
+
+
+_PERCENT = re.compile(r"(\d+(?:\.\d+)?)\s*(?:%|per[\s-]?cent)", re.I)
+_CUT_WORDS = re.compile(r"\b(cut|cuts|cutting|reduce|reduced|reduction|trim|trimmed|slash|slashed|lower|lowered|less|down|drop|dropped|decrease|decreased)\b", re.I)
+_SLOWER_WORDS = re.compile(r"\b(late|later|slow|slower|slowdown|delay|delayed|delays|behind|longer)\b", re.I)
+
+
+def stated_percents(question: str) -> set[float]:
+    """Percentages the question states: "70%", "70 percent", "30 per cent"."""
+    return {float(m.group(1)) for m in _PERCENT.finditer(question)}
+
+
+def stated_limits(question: str) -> set[float]:
+    """Money limits (percent of normal) the question states. "capped at 70%" is 70; "cut by 30%" or "30% less" is 100 - 30 = 70.
+    A percentage counts as a cut when a cut word sits just before it or right after it."""
+    out: set[float] = set()
+    for m in _PERCENT.finditer(question):
+        window = question[max(0, m.start() - 30):m.start()] + " " + question[m.end():m.end() + 12]
+        out.add(100 - float(m.group(1)) if _CUT_WORDS.search(window) else float(m.group(1)))
+    return out
+
+
+def check_stock_request(question: str, limit_percent: int, extra_days: int, length_days: int, start_in_days: int) -> None:
+    """Raise NeedsClarification if the question gives no money limit (or no length for a slowdown), ValueError if the call disagrees with it."""
+    limits = stated_limits(question)
+    if not limits:
+        raise NeedsClarification(
+            "I need a little more information before I can advise: please tell me the limit on money tied up in stock, as a percentage of normal (for example 70%)."
+        )
+    if float(limit_percent) not in limits:
+        shown = ", ".join(f"{p:g}%" for p in sorted(limits))
+        raise ValueError(
+            f"money_limit_percent={limit_percent} does not match the question, which gives a limit of {shown} of normal "
+            "(a cut of 30% means a limit of 70%). Use that limit."
+        )
+    if extra_days:
+        if not _SLOWER_WORDS.search(question):
+            raise ValueError("the question does not say that deliveries are slower or late, so extra_delivery_days must be 0. A port closure is not a delivery delay: do not turn its days into extra_delivery_days.")
+        durations = stated_durations(question)
+        if extra_days not in durations:
+            shown = ", ".join(str(int(d)) for d in sorted(durations)) or "none"
+            raise ValueError(
+                f"extra_delivery_days={extra_days} does not match the question, which states these durations in days: {shown}. "
+                "Use the delay the planner gave (convert weeks to days: one week is 7 days)."
+            )
+        if length_days not in durations:
+            raise NeedsClarification(
+                "I need a little more information before I can advise: please tell me for how many days deliveries are slower."
+            )
+        if start_in_days != 0 and start_in_days not in durations:
+            raise ValueError(f"start_in_days={start_in_days} does not match the question. Use 0 unless the planner said when the slowdown starts.")

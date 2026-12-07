@@ -24,7 +24,7 @@ from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
-from copilot.agent.request_check import NeedsClarification as _Needs, check_closure_request
+from copilot.agent.request_check import NeedsClarification as _Needs, check_closure_request, check_stock_request
 from copilot.scenarios import (
     ExpediteReceipt,
     Fix,
@@ -89,6 +89,13 @@ class CompareScenariosArgs(_Args):
     against: str = Field("baseline", description='What to measure against: "baseline" or a scenario id')
 
 
+class AdviseStockArgs(_Args):
+    money_limit_percent: int = Field(ge=30, le=100, description="The most money that may be tied up in stock, as a percentage of normal (30 to 100). A cut of 30% means 70.")
+    extra_delivery_days: int = Field(0, ge=0, le=42, description="Extra days every order placed during a slowdown takes to arrive (0 = no slowdown, at most 42)")
+    slowdown_length_days: int = Field(0, ge=0, le=182, description="How many days the slowdown lasts (needed when extra_delivery_days is above 0)")
+    start_in_days: int = Field(0, ge=0, le=181, description="Days from today until the slowdown starts (0 = today)")
+
+
 @dataclass(frozen=True)
 class ToolSpec:
     name: str
@@ -107,8 +114,10 @@ class Toolbox:
         max_scenarios: int = 12,
         lock: threading.RLock | None = None,
         after_write: Callable[[], None] | None = None,
+        advisor: Any = None,
     ) -> None:
         self.store = store
+        self.advisor = advisor  # a StockAdvisor, or None when the sample data is not on this machine (the tool is then not offered)
         self.actor = actor
         self.max_scenarios = max_scenarios
         self.question: str | None = None  # the planner's question; set by the agent so tool calls can be checked against it
@@ -130,6 +139,13 @@ class Toolbox:
                 ToolSpec("compare_scenarios", "Compare scenarios side by side: on-time rate, late orders and extra cost.", CompareScenariosArgs, False),
             )
         }
+        if advisor is not None:
+            self._specs["advise_stock_plan"] = ToolSpec(
+                "advise_stock_plan",
+                "Advise how to order when the money tied up in stock is limited and deliveries may be slower. Runs a cost simulation on a SAMPLE of 10 products "
+                "(not the port network) and compares the recommended ordering policy with a simple rule. Creates no scenario and changes nothing.",
+                AdviseStockArgs, False,
+            )
         self._handlers: dict[str, Callable[[Any], dict[str, Any]]] = {
             "get_baseline_summary": self._baseline_summary,
             "simulate_port_closure": self._simulate_port_closure,
@@ -139,6 +155,7 @@ class Toolbox:
             "try_fix": self._try_fix,
             "expedite_order": self._expedite_order,
             "compare_scenarios": self._compare,
+            "advise_stock_plan": self._advise_stock,
         }
 
     @property
@@ -276,6 +293,17 @@ class Toolbox:
             "baseline_kpis": base,
             "late_orders_vs_baseline": now["orders_late"] - base["orders_late"],
         }
+
+    def _advise_stock(self, a: AdviseStockArgs) -> dict[str, Any]:
+        if self.question is not None:
+            try:
+                check_stock_request(self.question, a.money_limit_percent, a.extra_delivery_days, a.slowdown_length_days, a.start_in_days)
+            except ValueError as exc:
+                raise ToolError(str(exc)) from None
+        try:
+            return self.advisor.advise(a.money_limit_percent, a.extra_delivery_days, a.slowdown_length_days, a.start_in_days)
+        except ValueError as exc:
+            raise ToolError(str(exc)) from None
 
     def _scenario_summary(self, a: ScenarioIdArgs) -> dict[str, Any]:
         target = self._target(a.scenario_id)

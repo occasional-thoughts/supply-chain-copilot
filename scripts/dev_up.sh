@@ -14,6 +14,7 @@ set -a
 # shellcheck disable=SC1091
 source .env.local
 set +a
+export COPILOT_STOCK_ADVISOR="${COPILOT_STOCK_ADVISOR:-1}"  # the stock advice tool; needs the M5 + Olist data folder, otherwise it is simply not offered
 export ERP_BASE_URL="${ERP_BASE_URL:-http://127.0.0.1:8100}"
 # Storage: SQLite file by default. For PostgreSQL: docker compose up -d db; alembic upgrade head; then set
 #   COPILOT_DATABASE_URL=postgresql+psycopg://copilot:copilot_dev@127.0.0.1:5434/copilot

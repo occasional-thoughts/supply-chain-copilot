@@ -20,10 +20,17 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("question", nargs="?", default="What happens if the Chennai port is closed for 20 days, and what should we do about it?")
     parser.add_argument("--model", default="qwen3:8b")
+    parser.add_argument("--stock", action="store_true", help="also offer the stock advice tool (needs the M5 + Olist data folder)")
     args = parser.parse_args()
 
     store = ScenarioStore(generate_dataset(seed=42))
-    agent = Agent(OllamaClient(model=args.model), Toolbox(store))
+    advisor = None
+    if args.stock:
+        from copilot.inventory.advisor import StockAdvisor
+
+        advisor = StockAdvisor.from_data()
+        print("stock advice tool:", "on" if advisor else "NOT available (data folder missing)")
+    agent = Agent(OllamaClient(model=args.model), Toolbox(store, advisor=advisor))
     print(f"model: {args.model}\nquestion: {args.question}\n")
 
     started = time.time()

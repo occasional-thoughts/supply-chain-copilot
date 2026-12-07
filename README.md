@@ -180,3 +180,7 @@ A day-by-day simulator with holding, ordering and lateness costs, driven by real
 ```
 
 Ten items share a limit on money tied up in stock (on the shelf plus on order). Simple formulas, tuned formulas and a PPO agent (3 training runs) are compared on 40 unseen portfolios. Result: the agent gets close to the tuned formulas but does not beat them. See `docs/inventory-budget.md` (including the failed first training run) and LIMITATIONS.md, last section.
+
+## Stock advice in the assistant (Version 3)
+
+The assistant can answer "money for stock is capped at 70% and deliveries are 14 days late for 4 weeks, what should we order?" with the tuned ordering policy and an honest trade-off. Run it with `.venv/bin/python scripts/run_agent_demo.py --stock "..."`. See `docs/stock-advisor.md`; tests are `tests/test_stock_advisor.py`.

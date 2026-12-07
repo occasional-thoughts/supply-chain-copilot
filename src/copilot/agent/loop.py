@@ -99,6 +99,20 @@ def _untested_note(names: list[str]) -> str:
     )
 
 
+SEPARATE_NOTE = (
+    "Note: the stock advice and the port scenario are separate simulations. The stock advice does not include the port closure, "
+    "and the port scenario does not include the stock limit."
+)
+
+
+def _with_separate_note(steps: list, answer: str) -> str:
+    """Stock advice and a port scenario in one answer: say in fixed words that they are not one analysis (the model tends to blur them)."""
+    used = {s.action for s in steps if s.kind == "tool"}
+    if "advise_stock_plan" in used and used & {"simulate_port_closure", "try_fix", "expedite_order"}:
+        return f"{answer}\n\n{SEPARATE_NOTE}"
+    return answer
+
+
 def _with_notice(question: str, answer: str) -> str:
     if _HUMAN_ONLY.search(question) and not re.search(r"\b(?:cannot|can't|can not) (?:approve|commit)", answer, re.I):
         return f"{answer}\n\n{NOTICE}".strip()
@@ -280,7 +294,7 @@ class Agent:
                 if still:
                     _, fixes = self.toolbox.fix_candidates()
                     answer = f"{answer}\n\n{_untested_note([fixes[n - 1].name for n in still])}"
-                return finish(_with_notice(question, answer), "final_answer", bad)
+                return finish(_with_notice(question, _with_separate_note(steps, answer)), "final_answer", bad)
 
             if not problem and name:
                 arguments = action.get("arguments", {})

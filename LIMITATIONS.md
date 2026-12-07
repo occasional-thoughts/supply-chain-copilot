@@ -385,3 +385,12 @@ Two experiments, both fixed before scoring: (1) the agent adjusts the tuned form
 - The agent built on the tuned formula was level at budget 0.5 and 3 to 8% worse at 0.7 and 0.9; the earlier four-week-slowdown 'hint' at budget 0.7 was not reproduced. Its three runs disagreed more than before (up to 5 points).
 - Consistent with 'little is left to gain over a well-tuned formula here', but not proof: the agent can only scale each order, one algorithm and one setting were tried, and a failing learner looks the same as an empty problem in these tables.
 - Buffer 0.1 (the smallest value tried) won at budgets 0.5 and 0.7; smaller was not tried.
+
+## The stock advice tool (Version 3; 7 Dec 2026; `docs/stock-advisor.md`)
+
+- It advises from a simulation of ONE fixed sample of 10 products with assumed cost rates and made-up cost units. It is not connected to the 40-product port network, so a port closure and a stock limit are never analysed together; if an answer uses both, a fixed note says so.
+- Tuned formulas exist for 50%, 70% and 90% money limits only; other limits use the nearest.
+- Which policy is 'better' depends on the assumed price of a customer waiting. The recommended policy is often cheaper but serves fewer customers on the day.
+- Checked live on 10 questions with qwen3:8b only: a smoke test, not an eval, and no pass rate. One model variation seen (an unrelated question answered once, refused once). The eval set was not extended.
+- The request check reads percentages and delay wording with regular expressions. A limit written in some other way (for example "two thirds") is not recognised, and the assistant will ask. "Cut" and "less" are the only cut words it knows.
+- Available only where the M5 and Olist data folder exists (`COPILOT_STOCK_ADVISOR=1`); the container stack does not have it.

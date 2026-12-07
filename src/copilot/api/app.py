@@ -117,6 +117,7 @@ def create_app(
     llm: LLMClient | None = None,
     security: SecuritySettings | None = None,
     resolver=resolve_host,
+    advisor=None,
 ) -> FastAPI:
     settings = security or SecuritySettings.from_env()
     secret = jwt_secret or settings.jwt_secret
@@ -135,6 +136,17 @@ def create_app(
         model=os.environ.get("COPILOT_MODEL", "qwen3:8b"),
         base_url=os.environ.get("OLLAMA_URL", "http://127.0.0.1:11434"),
     )
+
+    if advisor is None and os.environ.get("COPILOT_STOCK_ADVISOR") == "1":  # opt in: needs the M5 and Olist data folder on this machine
+        try:
+            from copilot.inventory.advisor import StockAdvisor
+
+            advisor = StockAdvisor.from_data()
+            reason = "" if advisor else "data folder not found"
+        except Exception as exc:  # a missing library or data folder must not stop the service
+            reason = f"{type(exc).__name__}: {exc}"[:200]
+        if advisor is None:
+            log.warning("stock_advisor_unavailable", reason=reason)
 
     app = FastAPI(
         title="Supply Chain Disruption Copilot API",
@@ -531,7 +543,7 @@ def create_app(
             raise too_many(wait)
         with lock:
             store = get_store()
-        toolbox = Toolbox(store, actor=f"agent for {who.username}", lock=lock, after_write=lambda: repo.save(store))
+        toolbox = Toolbox(store, actor=f"agent for {who.username}", lock=lock, after_write=lambda: repo.save(store), advisor=advisor)
         result = Agent(assistant_llm, toolbox).run(body.question)  # not under the lock: only each tool call is
         metrics.agent_questions.labels(result.stopped_because).inc()
         if result.stopped_because == "model_error":
