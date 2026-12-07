@@ -170,3 +170,13 @@ Reports (aggregate numbers only): `docs/olist-data-quality-report.md`, `docs/oli
 ```
 
 A day-by-day simulator with holding, ordering and lateness costs, driven by real demand (M5) and real delivery-time spread (Olist); four ordering policies compared on weeks they were not tuned on. See `docs/inventory-baselines.md` and LIMITATIONS.md, last section.
+
+## Many items, one budget, and a learning agent (Version 3, phase 2)
+
+```
+.venv/bin/python scripts/inventory_budget_train.py 1 1500000   # seeds 1 to 3, about 5 minutes each
+.venv/bin/python scripts/inventory_budget_eval.py              # writes docs/inventory-budget.md
+.venv/bin/python -m pytest tests/test_inventory_budget.py -q
+```
+
+Ten items share a limit on money tied up in stock (on the shelf plus on order). Simple formulas, tuned formulas and a PPO agent (3 training runs) are compared on 40 unseen portfolios. Result: the agent gets close to the tuned formulas but does not beat them. See `docs/inventory-budget.md` (including the failed first training run) and LIMITATIONS.md, last section.

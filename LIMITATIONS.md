@@ -366,3 +366,14 @@ What you should not assume:
 - Items are ordered independently. There is no storage limit, no cash limit, no shared shipments and no second supplier, so the interesting trade-offs between items are not in it yet.
 - The main finding so far: against a planner that orders the exact shortfall every week (what the original planner effectively does) cost falls by about 70%, almost all of it from batching orders because each order has a fixed cost. Against a planner that already batches at the economic order quantity, safety stock, per-item tuning and learning lead times add about nothing (within -5% to +5%, and learning lead times was slightly worse). The lot-for-lot reference is therefore a weak one and the economic-lot reference is the fair one.
 - The disruption is one four-week window taken from one real slow period; policies were not asked to detect it.
+
+## Shared money limit and the learning agent (Version 3, phase 2; 7 Dec 2026; `docs/inventory-budget.md`)
+
+Built: `portfolio.py`, `budget_env.py`, `protocol.py`, `report_budget.py` in `src/copilot/inventory/`, two scripts, `tests/test_inventory_budget.py` (12 tests).
+
+What you should not assume:
+- The learning agent does not beat the tuned formulas. Ordinary lead times: about 2 to 3% dearer at budgets 0.5 and 0.7 (ranges mostly touch zero), 8 to 10% dearer at 0.9. Its only lead is in the four-week slowdown at budget 0.7 (2 to 4% cheaper), and every range there includes zero. Do not describe it as an agent that outperforms a good heuristic.
+- The first training run failed: an action mapping with a flat 'order nothing' region made the agents collapse into doing nothing. Fixed with a smooth mapping (3 to the power of the action). Those first agents had already been scored on the test portfolios when I diagnosed it, so the test set was looked at once before the fix; the retrained agents were scored once with settings fixed beforehand.
+- At budget 0.9 the agent leaves about a quarter of the money unused and orders more often. The reason was not investigated.
+- Only three budget levels, 10-item portfolios, one set of assumed cost rates. No sensitivity run over the rates, no other portfolio sizes, no other RL algorithm or hyperparameter search (deliberately: nothing was tuned on test data).
+- The 'tuned formulas' opponent was tuned by trying 64 combinations on practice portfolios per budget level; a better-tuned opponent would widen the gap, a worse one would narrow it.
